@@ -1,0 +1,27 @@
+program                             inst fail  abrt        rec   pipeline  rec%  phases (% of pipeline): front res_env ra exits_ph asm x86 hash install
+apps__raytrace                        48    0    21   22688262   28019012  44.7  23.9  0.5 33.9  1.8 14.1  2.1  0.0 16.6   7.3
+awfy__cd                             244    0    92   40509476   65715152  38.1  16.3  0.9 31.6  2.3 17.2  2.7  0.1 20.0   9.1
+awfy__deltablue                       65    0   102   28047012   26252542  51.7   8.6  0.6 37.6  2.3 19.2  3.1  0.4 20.3   7.8
+awfy__havlak                          94    0    87   21610808   22123616  49.4   9.1  0.9 35.5  1.8 18.8  3.4  0.1 24.4   6.0
+awfy__richards                        31    0    27    9250846   11633576  44.3   3.9  0.7 50.2  2.1 14.1  3.0  0.0 18.9   7.0
+awfy__towers                          27    0    29    4276268    7393964  36.6   3.0  1.2 41.1  2.3 17.5  3.4  0.1 23.3   8.2
+lib__fmt_s                             2    0     0     208248     476510  30.4  29.1  4.2 18.4  1.4 23.2  2.1  0.1 15.4   6.0
+real__game_loop                       36    0     6    4326988    7487080  36.6  15.5  1.2 33.9  2.1 17.9  2.8  0.1 19.0   7.5
+
+== all programs (8 files, 547 installed traces, unit instr)
+share of the pipeline: front 14.0%, res_env 0.8%, ra 35.2%, exits_ph 2.1%, asm 17.0%, x86 2.8%, hash 0.1%, install 20.0%, other (in the pipeline, outside the timed phases) 7.9%
+recorder total 130917908  pipeline total 169101452  (per installed trace: rec 155493, pipeline 309143)
+pipeline ~ -20356 + 4580.6*ir   (R2 0.713)
+pipeline ~ 59947 + 2141.7*ir + 669.1*snapents   (R2 0.832)
+pipeline ~ 53913 + 1764.0*ir + 611.3*snapents + 2142.9*exits   (R2 0.833)
+pipeline ~ 264051 + 2954.8*ir + 752.8*snapents + -4736.5*exits + -214265.8*side   (R2 0.854)
+  front     ~     20217 +    75.4*ir +   523.2*snapents + -2940.1*exits  (R2 0.42, mean 43188)
+  res_env   ~      2065 +   -10.6*ir +    -2.5*snapents +    83.2*exits  (R2 0.08, mean 2556)
+  ra        ~      6598 +  1979.2*ir +    62.5*snapents + -2541.9*exits  (R2 0.95, mean 108720)
+  exits_ph  ~      1047 +     6.8*ir +     1.1*snapents +   251.6*exits  (R2 0.95, mean 6560)
+  asm       ~      3430 +  -536.1*ir +   -16.3*snapents +  4660.7*exits  (R2 0.82, mean 52636)
+  x86       ~      1515 +    35.3*ir +    -7.0*snapents +   289.6*exits  (R2 0.95, mean 8656)
+  hash      ~      -539 +   -14.8*ir +    -4.3*snapents +   133.0*exits  (R2 0.08, mean 360)
+  install   ~     11651 +   285.3*ir +   -14.9*snapents +  1650.7*exits  (R2 0.94, mean 61967)
+recorder (all 911 recordings) ~ 3596 + 4256*steps   (R2 0.819)
+minor faults: per installed pipeline mean 1.51, total 825; per recording window mean 0.93

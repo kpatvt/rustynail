@@ -1,0 +1,81 @@
+program                             inst fail  abrt        rec   pipeline  rec%  phases (% of pipeline): front res_env ra exits_ph asm x86 hash install other
+awfy__cd                             244    0    92   40512364   54782826  42.5  19.5  1.1 37.9  2.8 20.6  3.2  0.1  4.0  10.9
+
+== all programs (1 files, 244 installed traces, unit instr)
+share of the pipeline: front 19.5%, res_env 1.1%, ra 37.9%, exits_ph 2.8%, asm 20.6%, x86 3.2%, hash 0.1%, install 4.0%, other (in the pipeline, outside the timed phases) 10.9%
+recorder total 40512364  pipeline total 54782826  (per installed trace: rec 138488, pipeline 224520)
+
+-- all traces (244 installed; mean ir 55, snapents 155, exits 17.0, pipeline 224520)
+  pipeline ~ -75165(+-20763) + 5444.8(+-231.7)*ir   (R2 0.695, n 244)
+  pipeline ~ 26555(+-19954) + 1629.4(+-418.0)*ir + 699.1(+-67.9)*snapents   (R2 0.788, n 244)
+  pipeline ~ 36209(+-20399) + 2733.1(+-687.4)*ir + 780.0(+-78.5)*snapents + -4868.6(+-2416.2)*exits   (R2 0.792, n 244)
+  front     ~     15045(+-18231) +  1216.0(+-614.3)*ir +   686.2(+-70.2)*snapents + -8480.1(+-2159.4)*exits  (R2 0.53, mean 43781)
+  res_env   ~      2158(+-119) +   -15.4(+-4.0)*ir +    -2.0(+-0.5)*snapents +    91.0(+-14.1)*exits  (R2 0.17, mean 2553)
+  ra        ~      5444(+-1371) +  1998.3(+-46.2)*ir +    50.1(+-5.3)*snapents + -2239.7(+-162.4)*exits  (R2 0.98, mean 85034)
+  exits_ph  ~       890(+-100) +    13.4(+-3.4)*ir +     0.3(+-0.4)*snapents +   268.0(+-11.9)*exits  (R2 0.98, mean 6231)
+  asm       ~     -2420(+-2675) +  -297.3(+-90.1)*ir +   -16.7(+-10.3)*snapents +  3966.4(+-316.8)*exits  (R2 0.85, mean 46201)
+  x86       ~      1378(+-107) +    37.9(+-3.6)*ir +    -6.5(+-0.4)*snapents +   275.0(+-12.7)*exits  (R2 0.97, mean 7149)
+  hash      ~       169(+-26) +    -1.5(+-0.9)*ir +    -0.1(+-0.1)*snapents +     5.6(+-3.1)*exits  (R2 0.01, mean 172)
+  install   ~      5257(+-617) +  -110.4(+-20.8)*ir +   -10.9(+-2.4)*snapents +   674.7(+-73.1)*exits  (R2 0.37, mean 8988)
+  other     ~      8288(+-492) +  -107.8(+-16.6)*ir +    79.6(+-1.9)*snapents +   570.6(+-58.2)*exits  (R2 0.98, mean 24411)
+  pipeline  ~     36209(+-20399) +  2733.1(+-687.4)*ir +   780.0(+-78.5)*snapents + -4868.6(+-2416.2)*exits  (R2 0.79, mean 224520)
+  log-log slope of cost vs ir_final (1.0 = linear): front 1.01, ra 0.96, asm 0.54, x86 0.56, install 0.13, other 0.62, pipeline 0.75
+  cost per IR instruction by trace size (all; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24   100      14   5352.2    324.5   1542.6   1570.2    581.0    41.0   13.8
+      25-49    66      35   3580.5    262.2   1463.4    876.9    221.7    27.0   14.9
+      50-99    38      72   3239.9    290.0   1489.0    722.8    124.7    15.6   16.3
+    100-199    30     131   3468.1    591.7   1623.5    561.6     75.2    12.3   24.8
+    200-399     8     239   4234.5   1176.4   1577.4    798.2     77.9     3.3   14.8
+    400-799     2     572   7352.3   3720.9   1520.9   1161.2     67.3     0.8   15.3
+
+-- root traces (25 installed; mean ir 112, snapents 509, exits 44.2, pipeline 690668)
+  pipeline ~ -103438(+-160094) + 7110.6(+-836.2)*ir   (R2 0.759, n 25)
+  pipeline ~ 109033(+-178201) + 910.2(+-2970.9)*ir + 943.2(+-436.2)*snapents   (R2 0.801, n 25)
+  pipeline ~ 329603(+-107107) + 16253.9(+-2829.3)*ir + 1064.6(+-250.5)*snapents + -45197.5(+-6658.8)*exits   (R2 0.938, n 25)
+  front     ~    266227(+-103496) + 12931.5(+-2733.9)*ir +   954.4(+-242.0)*snapents + -43797.6(+-6434.3)*exits  (R2 0.86, mean 261968)
+  res_env   ~      3534(+-1087) +     1.9(+-28.7)*ir +    -3.0(+-2.5)*snapents +    49.9(+-67.6)*exits  (R2 0.08, mean 4414)
+  ra        ~      7191(+-4059) +  1159.9(+-107.2)*ir +   111.2(+-9.5)*snapents + -1062.5(+-252.3)*exits  (R2 1.00, mean 146402)
+  exits_ph  ~        70(+-399) +   -31.3(+-10.5)*ir +     2.4(+-0.9)*snapents +   362.1(+-24.8)*exits  (R2 1.00, mean 13774)
+  asm       ~     14534(+-5023) +  1926.5(+-132.7)*ir +   -63.9(+-11.7)*snapents +  -957.6(+-312.3)*exits  (R2 0.99, mean 154888)
+  x86       ~      2914(+-378) +    80.3(+-10.0)*ir +    -5.4(+-0.9)*snapents +   143.3(+-23.5)*exits  (R2 0.99, mean 15464)
+  hash      ~       639(+-258) +    -2.1(+-6.8)*ir +     0.3(+-0.6)*snapents +    -2.3(+-16.0)*exits  (R2 0.04, mean 463)
+  install   ~     21745(+-4397) +    96.1(+-116.1)*ir +   -13.7(+-10.3)*snapents +    64.3(+-273.3)*exits  (R2 0.17, mean 28365)
+  other     ~     12748(+-3285) +    91.0(+-86.8)*ir +    82.3(+-7.7)*snapents +     3.0(+-204.2)*exits  (R2 0.99, mean 64929)
+  pipeline  ~    329603(+-107107) + 16253.9(+-2829.3)*ir +  1064.6(+-250.5)*snapents + -45197.5(+-6658.8)*exits  (R2 0.94, mean 690668)
+  log-log slope of cost vs ir_final (1.0 = linear): front 1.29, ra 1.00, asm 0.71, x86 0.59, install 0.10, other 0.80, pipeline 0.81
+  cost per IR instruction by trace size (root; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24     8      14   7967.8    454.2   1216.1   2609.7   2082.8    32.0    5.1
+      25-49     5      32   4798.5    360.3    797.1   1979.0    648.9    20.0    4.4
+      50-99     5      66   4331.3    640.4    994.6   1477.1    338.8    20.0    8.3
+    100-199     2     155   3850.4    409.8   1068.6   1244.6    275.4     8.0    6.9
+    200-399     3     247   6210.3   2498.1   1352.5   1445.1    137.1    12.0   26.7
+    400-799     2     572   7352.3   3720.9   1520.9   1161.2     67.3     8.0   48.7
+
+-- side traces (219 installed; mean ir 49, snapents 114, exits 13.9, pipeline 171307)
+  pipeline ~ 22693(+-5644) + 3059.4(+-81.8)*ir   (R2 0.866, n 219)
+  pipeline ~ 49716(+-2119) + 1725.2(+-45.0)*ir + 330.1(+-8.5)*snapents   (R2 0.983, n 219)
+  pipeline ~ 47195(+-2928) + 1554.6(+-144.1)*ir + 320.7(+-11.3)*snapents + 852.1(+-683.8)*exits   (R2 0.983, n 219)
+  front     ~     12904(+-2331) +  -558.1(+-114.7)*ir +   241.4(+-9.0)*snapents +   390.0(+-544.5)*exits  (R2 0.89, mean 18874)
+  res_env   ~      2069(+-74) +   -14.0(+-3.7)*ir +    -1.0(+-0.3)*snapents +    76.1(+-17.3)*exits  (R2 0.09, mean 2340)
+  ra        ~     -1626(+-1556) +  1750.2(+-76.6)*ir +    20.6(+-6.0)*snapents +  -553.9(+-363.4)*exits  (R2 0.98, mean 78029)
+  exits_ph  ~      1487(+-110) +    53.4(+-5.4)*ir +     1.1(+-0.4)*snapents +    83.0(+-25.8)*exits  (R2 0.96, mean 5370)
+  asm       ~     15374(+-1495) +   341.0(+-73.6)*ir +    -8.9(+-5.8)*snapents +   206.5(+-349.1)*exits  (R2 0.73, mean 33794)
+  x86       ~      1683(+-117) +    55.1(+-5.8)*ir +    -6.9(+-0.5)*snapents +   188.5(+-27.4)*exits  (R2 0.95, mean 6200)
+  hash      ~       142(+-5) +     0.2(+-0.3)*ir +    -0.0(+-0.0)*snapents +    -0.8(+-1.2)*exits  (R2 0.01, mean 139)
+  install   ~      6053(+-128) +     9.1(+-6.3)*ir +    -1.4(+-0.5)*snapents +    31.6(+-29.9)*exits  (R2 0.29, mean 6777)
+  other     ~      9109(+-444) +   -82.4(+-21.8)*ir +    75.7(+-1.7)*snapents +   431.1(+-103.6)*exits  (R2 0.98, mean 19785)
+  pipeline  ~     47195(+-2928) +  1554.6(+-144.1)*ir +   320.7(+-11.3)*snapents +   852.1(+-683.8)*exits  (R2 0.98, mean 171307)
+  log-log slope of cost vs ir_final (1.0 = linear): front 0.88, ra 0.97, asm 0.46, x86 0.53, install 0.07, other 0.55, pipeline 0.71
+  cost per IR instruction by trace size (side; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24    92      14   5129.9    313.5   1570.3   1481.8    453.4    42.0   17.9
+      25-49    61      35   3489.9    254.9   1513.0    795.0    189.9    27.9   19.8
+      50-99    33      73   3091.5    242.4   1556.2    620.3     95.6    15.1   19.9
+    100-199    28     129   3435.3    607.3   1671.1    503.0     58.0    12.8   33.1
+    200-399     5     235   2987.4    342.1   1719.4    389.9     40.6     2.3    9.3
+recorder (all, 336 recordings) ~ -11837(+-4010) + 4067(+-67)*steps   (R2 0.918)
+recorder (root, 72 recordings) ~ -28187(+-12794) + 4346(+-123)*steps   (R2 0.947)
+recorder (side, 264 recordings) ~ 3612(+-3705) + 3479(+-91)*steps   (R2 0.848)
+minor faults: per installed pipeline mean 1.52, total 372; per recording window mean 0.93

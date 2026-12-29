@@ -1,0 +1,15 @@
+SUPERSEDED (section 195BD of docs/JIT_TRACE.md)
+
+The data in this directory was collected with RUSTYNAIL_JIT_MANIFEST on. With the manifest on, the hashing of the code (fnv, nfnv, the shape
+hash, the line formatting) ran INSIDE the timed install window and the pipeline timer: about 43 K instructions per trace on cd and 72 K on
+raytrace. Consequences:
+
+  * the `install` column and the install share (20 % instructions / 25 % ticks of the pipeline, 194BC.1) are WRONG: the clean value is
+    2-4 % (cd 4.0 %, raytrace 1.7 %, richards 2.6 %, game_loop 3.7 %);
+  * every share of the other phases is inflated/deflated accordingly (front/ra/asm shares are about 1.2x too small) and the `pipeline`
+    totals, the fitted intercepts (fixed cost per trace: 53.6 K / 68 K root / 46 K side instructions) and the compile share of whole-program
+    cycles are too high (fixed cost clean: 43.6 K / 53 K root / 36.7 K side instructions; ticks 28.6 K instead of 50 K);
+  * per-IR slopes, R2 and the recorder model are not affected by the manifest (recorder 21 K + 3225/step is unchanged).
+
+The super-linearity of `front` on big roots and the linearity of `ra` were re-checked on the clean data and still stand
+(bench/results/compile-phase0-v3/). Use compile-phase0-v3, not this directory.

@@ -1,0 +1,44 @@
+bench-fast: matrix 55plain,55pgo,54plain,54pgo, cpus 4, out /home/user/Projects/rustynail/bench/results/session-2026-12-05/fast_rerun.json
+bench-fast: idle check cpus 4:4.0% 12:4.1%
+  canary lj     corpus/class_middleclass   cached     317.8 Mcyc  now     317.1  drift -0.24%
+  canary lj     programs/nbody             cached     341.7 Mcyc  now     343.8  drift +0.63%
+  canary lj     awfy/richards              cached      35.1 Mcyc  now      35.2  drift +0.38%
+  canary ljoff  corpus/class_middleclass   cached    2224.3 Mcyc  now    2268.4  drift +1.98%
+  canary ljoff  programs/nbody             cached    3525.6 Mcyc  now    3571.4  drift +1.30%
+  canary ljoff  awfy/richards              cached     144.2 Mcyc  now     145.0  drift +0.53%
+  canary puc    corpus/class_middleclass   cached    3046.3 Mcyc  now    3028.8  drift -0.57%
+  canary puc    programs/nbody             cached    4246.2 Mcyc  now    4278.5  drift +0.76%
+  canary puc    awfy/richards              cached     197.7 Mcyc  now     197.5  drift -0.08%
+  canary puc54  corpus/class_middleclass   cached    3098.9 Mcyc  now    3123.8  drift +0.80%
+  canary puc54  programs/nbody             cached    4718.3 Mcyc  now    4833.1  drift +2.43%
+  canary puc54  awfy/richards              cached     199.3 Mcyc  now     199.8  drift +0.26%
+bench-fast: canary median |drift| 0.63%, worst 2.43%
+[    10s 1/24 cpu4] corpus2/dev/iter_pipeline plain=162(7) pgo=157(7) p54=170(7) g54=162(7) [all_full,ins,noisy]
+[    20s 2/24 cpu4] awfy/cd plain=180(7) pgo=166(7) p54=204(7) g54=187(7) [all_full,ins]
+[    30s 3/24 cpu4] awfy/havlak plain=137(7) pgo=121(7) p54=163(7) g54=147(7) [all_full,ins,noisy]
+[    40s 4/24 cpu4] awfy/richards plain=45(7) pgo=44(7) p54=45(7) g54=44(7) [all_full,ins]
+[    49s 5/24 cpu4] awfy/towers plain=35(7) pgo=33(7) p54=35(7) g54=34(7) [all_full,ins]
+[    65s 6/24 cpu4] programs/binary_trees plain=1035(7) pgo=1002(7) p54=1386(7) g54=1133(7) [all_full,ins]
+[    88s 7/24 cpu4] programs/gc_churn plain=2125(7) pgo=1788(7) p54=3367(7) g54=2863(7) [all_full,ins,noisy]
+[   106s 8/24 cpu4] programs/heapsort plain=1006(7) pgo=1006(7) p54=2183(7) g54=2171(7) [all_full,ins,noisy]
+[   122s 9/24 cpu4] jit-trace/type_entry plain=1220(7) pgo=1217(7) p54=1305(7) g54=1304(7) [all_full,ins]
+[   132s 10/24 cpu4] lib/co_yield plain=129(7) pgo=120(7) p54=130(7) g54=121(7) [all_full,ins,noisy]
+[   142s 11/24 cpu4] lib/concat_op plain=129(7) pgo=120(7) p54=137(7) g54=122(7) [all_full,ins]
+[   152s 12/24 cpu4] lib/concat_op_str plain=149(7) pgo=129(7) p54=238(7) g54=235(7) [all_full,ins,noisy]
+[   163s 13/24 cpu4] lib/error_tbl plain=268(7) pgo=223(7) p54=268(7) g54=218(7) [all_full,ins,noisy]
+[   172s 14/24 cpu4] lib/fmt_s plain=5(7) pgo=5(7) p54=5(7) g54=5(7) [all_full,ins,noisy]
+[   181s 15/24 cpu4] lib/gsub_str plain=159(7) pgo=108(7) p54=160(7) g54=108(7) [all_full,ins,noisy]
+[   191s 16/24 cpu4] lib/gsub_tbl plain=160(7) pgo=95(7) p54=160(7) g54=95(7) [all_full,ins,noisy]
+[   202s 17/24 cpu4] lib/it_ipairs plain=214(7) pgo=210(7) p54=254(7) g54=242(7) [all_full,ins]
+[   211s 18/24 cpu4] lib/it_next plain=39(7) pgo=38(7) p54=39(7) g54=38(7) [all_full,ins,noisy]
+[   221s 19/24 cpu4] lib/load_small plain=231(7) pgo=163(7) p54=242(7) g54=159(7) [all_full,ins]
+[   231s 20/24 cpu4] lib/m_abs plain=172(7) pgo=172(7) p54=177(7) g54=171(7) [all_full,ins,noisy]
+[   241s 21/24 cpu4] lib/sel_loop plain=211(7) pgo=213(7) p54=196(7) g54=197(7) [all_full,ins,noisy]
+[   251s 22/24 cpu4] apps/lru_cache plain=122(7) pgo=113(7) p54=157(7) g54=148(7) [all_full,ins,noisy]
+[   261s 23/24 cpu4] apps/raytrace plain=69(7) pgo=65(7) p54=75(7) g54=69(7) [all_full,ins]
+[   270s 24/24 cpu4] real/game_loop plain=29(7) pgo=28(7) p54=31(7) g54=30(7) [all_full,ins]
+bench-fast: 24 programs in 270s; quick-only 0, full-run flags {'quick_only': 0, 'ins': 24, 'noisy': 14, 'nobase': 0, 'all_full': 24, 'failed': 0}
+  geomean plain/prev_plain: cycles 0.8488  instructions 0.8054  (24 programs)
+  geomean pgo/prev_pgo: cycles 0.8539  instructions 0.8023  (24 programs)
+  geomean p54/prev_p54: cycles 0.8605  instructions 0.8345  (24 programs)
+  geomean g54/prev_g54: cycles 0.8521  instructions 0.8292  (24 programs)

@@ -1,0 +1,64 @@
+bench-fast: matrix 55plain,55pgo, cpus 4, out /home/user/Projects/rustynail/bench/results/session-2026-12-05b/fast_rerun.json
+bench-fast: idle check cpus 4:4.6% 12:2.6%
+  canary lj     corpus/class_middleclass   cached     317.8 Mcyc  now     320.8  drift +0.93%
+  canary lj     programs/nbody             cached     341.7 Mcyc  now     345.1  drift +1.01%
+  canary lj     awfy/richards              cached      35.1 Mcyc  now      35.1  drift -0.02%
+  canary ljoff  corpus/class_middleclass   cached    2224.3 Mcyc  now    2207.1  drift -0.78%
+  canary ljoff  programs/nbody             cached    3525.6 Mcyc  now    3533.2  drift +0.22%
+  canary ljoff  awfy/richards              cached     144.2 Mcyc  now     145.4  drift +0.83%
+  canary puc    corpus/class_middleclass   cached    3046.3 Mcyc  now    3004.2  drift -1.38%
+  canary puc    programs/nbody             cached    4246.2 Mcyc  now    4370.5  drift +2.93%
+  canary puc    awfy/richards              cached     197.7 Mcyc  now     200.5  drift +1.42%
+  canary puc54  corpus/class_middleclass   cached    3098.9 Mcyc  now    3093.0  drift -0.19%
+  canary puc54  programs/nbody             cached    4718.3 Mcyc  now    4810.4  drift +1.95%
+  canary puc54  awfy/richards              cached     199.3 Mcyc  now     199.6  drift +0.16%
+bench-fast: canary median |drift| 0.93%, worst 2.93%
+[     9s 1/46 cpu4] corpus/astar_jumper plain=1492(7) pgo=1420(7) [all_full,ins,noisy]
+[    18s 2/46 cpu4] corpus/json_rxi plain=1685(7) pgo=1381(7) [all_full,ins]
+[    24s 3/46 cpu4] corpus/lua_lexer plain=645(7) pgo=558(7) [all_full,ins]
+[    32s 4/46 cpu4] corpus/markdown_conv plain=1307(7) pgo=1132(7) [all_full,ins]
+[    41s 5/46 cpu4] corpus/msgpack_pure plain=1843(7) pgo=1591(7) [all_full,ins]
+[    50s 6/46 cpu4] corpus/parser_combinator plain=1725(7) pgo=1461(7) [all_full,ins,noisy]
+[    61s 7/46 cpu4] corpus/penlight_mix plain=2224(7) pgo=2010(7) [all_full,ins,noisy]
+[    71s 8/46 cpu4] corpus/serpent_ser plain=1981(7) pgo=1666(7) [all_full,ins]
+[    76s 9/46 cpu4] corpus/sha2_base64 plain=349(7) pgo=323(7) [all_full,ins]
+[    84s 10/46 cpu4] corpus2/dev/coro_generators plain=985(7) pgo=880(7) [all_full,ins,noisy]
+[    93s 11/46 cpu4] corpus2/dev/csv_report plain=1506(7) pgo=1365(7) [all_full,ins,noisy]
+[   100s 12/46 cpu4] corpus2/dev/expr_compiler plain=1106(7) pgo=938(7) [all_full,ins]
+[   105s 13/46 cpu4] corpus2/dev/iter_pipeline plain=179(7) pgo=175(7) [all_full,ins,noisy]
+[   115s 14/46 cpu4] corpus2/dev/memo_cache plain=1800(7) pgo=1673(7) [all_full,ins,noisy]
+[   123s 15/46 cpu4] corpus2/dev/oop_mixins plain=1278(7) pgo=1189(7) [all_full,ins,noisy]
+[   129s 16/46 cpu4] corpus2/dev/wordfreq_wrap plain=594(7) pgo=486(7) [all_full,ins,noisy]
+[   137s 17/46 cpu4] corpus2/heldout/dijkstra_routes plain=1184(7) pgo=1143(7) [all_full,ins]
+[   148s 18/46 cpu4] corpus2/heldout/log_analyzer plain=2407(7) pgo=2056(7) [all_full,ins]
+[   156s 19/46 cpu4] corpus2/heldout/markov_text plain=1009(7) pgo=966(7) [all_full,ins,noisy]
+[   167s 20/46 cpu4] corpus2/heldout/prototype_objects plain=2430(7) pgo=2346(7) [all_full,ins,noisy]
+[   177s 21/46 cpu4] corpus2/heldout/real_dis_ppc plain=2096(7) pgo=1834(7) [all_full,ins]
+[   184s 22/46 cpu4] corpus2/heldout/roguelike_turns plain=713(7) pgo=684(7) [all_full,ins]
+[   192s 23/46 cpu4] corpus2/heldout/scheme_interp plain=1328(7) pgo=1111(7) [all_full,ins]
+[   197s 24/46 cpu4] awfy/cd plain=188(7) pgo=174(7) [all_full,ins]
+[   202s 25/46 cpu4] awfy/deltablue plain=92(7) pgo=84(7) [all_full,ins,noisy]
+[   207s 26/46 cpu4] awfy/havlak plain=195(7) pgo=178(7) [all_full,ins,noisy]
+[   211s 27/46 cpu4] awfy/richards plain=47(7) pgo=45(7) [all_full,ins,noisy]
+[   216s 28/46 cpu4] awfy/towers plain=37(7) pgo=35(7) [all_full,ins]
+[   224s 29/46 cpu4] programs/binary_trees plain=1067(7) pgo=996(7) [all_full,ins]
+[   235s 30/46 cpu4] programs/gc_churn plain=2128(7) pgo=1793(7) [all_full,ins]
+[   242s 31/46 cpu4] programs/heapsort plain=1017(7) pgo=1020(7) [all_full,ins,noisy]
+[   248s 32/46 cpu4] programs/matmul plain=305(7) pgo=304(7) [all_full,ins]
+[   253s 33/46 cpu4] programs/metamethods plain=229(7) pgo=220(7) [all_full,ins]
+[   259s 34/46 cpu4] programs/sieve plain=526(7) pgo=532(7) [all_full,ins,noisy]
+[   264s 35/46 cpu4] programs/spectral_norm plain=180(7) pgo=179(7) [all_full,ins]
+[   272s 36/46 cpu4] programs/string_ops plain=1144(7) pgo=1052(7) [all_full,ins,noisy]
+[   278s 37/46 cpu4] programs/table_hash plain=477(7) pgo=473(7) [all_full,ins,noisy]
+[   284s 38/46 cpu4] jit-trace/field_method plain=474(7) pgo=467(7) [all_full,ins]
+[   292s 39/46 cpu4] jit-trace/type_entry plain=1219(7) pgo=1220(7) [all_full,ins]
+[   297s 40/46 cpu4] lib/byte_multi plain=22(7) pgo=22(7) [all_full,ins]
+[   301s 41/46 cpu4] lib/find_plain plain=98(7) pgo=81(7) [all_full,ins]
+[   306s 42/46 cpu4] lib/fmt_s plain=5(7) pgo=5(7) [all_full,ins,noisy]
+[   311s 43/46 cpu4] lib/lower plain=55(7) pgo=55(7) [all_full,ins,noisy]
+[   315s 44/46 cpu4] lib/str_eq_long plain=23(7) pgo=23(7) [all_full,ins,noisy]
+[   320s 45/46 cpu4] lib/str_lt_short plain=73(7) pgo=70(7) [all_full,ins]
+[   325s 46/46 cpu4] apps/raytrace plain=69(7) pgo=65(7) [all_full,ins,noisy]
+bench-fast: 46 programs in 325s; quick-only 0, full-run flags {'quick_only': 0, 'ins': 46, 'noisy': 22, 'nobase': 0, 'all_full': 46, 'failed': 0}
+  geomean plain/prev_plain: cycles 0.8649  instructions 0.7633  (46 programs)
+  geomean pgo/prev_pgo: cycles 0.8680  instructions 0.7662  (46 programs)

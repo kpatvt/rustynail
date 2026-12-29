@@ -1,0 +1,529 @@
+program                             inst fail  abrt        rec   pipeline  rec%  phases (% of pipeline): front res_env ra exits_ph asm x86 hash install other
+apps__events                          11    0    46     538517     942660  36.4  22.5  2.0 24.4  1.9 18.9  2.0  0.1 21.6   6.6
+apps__expr_lang                       85    2    57    3944172    8791160  31.0  13.2  1.1 30.7  2.3 16.6  2.7  0.0 25.1   8.2
+apps__lru_cache                       86    0    63    3672625    7794040  32.0   4.8  1.2 34.6  2.5 15.9  2.4  0.1 27.6  10.8
+apps__markdown                        35    0    78    1205188    2687040  31.0  10.9  2.0 25.8  2.4 20.7  2.3  0.2 26.2   9.6
+apps__raytrace                        48    0    21    4390134    7879720  35.8  21.8  1.0 28.3  2.2 16.1  2.3  0.0 20.4   7.9
+awfy__bounce                          27    0    14     496075    1391960  26.3  16.9  1.9 21.3  2.1 19.7  2.0  0.1 28.1   8.0
+awfy__cd                             244    0    92    8850399   19719000  31.0  14.2  1.3 27.5  2.5 17.7  2.3  0.0 26.2   8.3
+awfy__deltablue                       65    0   102    5733366    7874740  42.1   9.5  0.9 32.8  2.7 19.5  2.7  0.3 24.1   7.5
+awfy__havlak                          94    0    87    4240206    7922300  34.9  12.0  1.4 29.0  2.0 18.5  2.6  0.1 27.4   7.2
+awfy__json                            84    0   100    2953008    7427740  28.4  11.7  1.3 28.8  2.2 18.1  2.6  0.0 25.9   9.3
+awfy__list                            34    1    55    1220727    2222840  35.4   5.9  1.9 25.5  2.4 21.6  2.8  0.1 29.1  10.7
+awfy__mandelbrot                       9    0     2     149193     488440  23.4  13.6  3.9 18.7  2.1 24.0  2.0  0.1 26.2   9.3
+awfy__nbody                            6    0     3     477327    1044020  31.4  20.4  1.2 23.6  1.5 22.9  2.0  0.1 19.1   9.1
+awfy__permute                         17    0     4     757765    1413580  34.9   5.8  2.3 24.4  2.0 21.9  3.2  0.1 30.5   9.9
+awfy__queens                          48    0     5     895349    2618680  25.5  15.0  1.6 23.5  2.2 21.2  1.9  0.1 26.9   7.6
+awfy__richards                        31    0    27    2027478    3086200  39.6   6.8  1.3 38.9  2.4 15.4  3.0  0.0 25.3   7.0
+awfy__sieve                           12    0     4     156720     618660  20.2  19.0  2.6 17.6  2.0 22.7  1.9  0.1 25.2   8.8
+awfy__storage                          7    1     3     185019     456740  28.8   8.1  3.2 28.8  2.4 19.8  2.3  0.1 25.4  10.1
+awfy__towers                          27    0    29     863158    2187700  28.3   4.0  1.5 33.8  2.4 16.6  3.1  0.0 28.6   9.8
+corpus2_dev__bignum_arith            110    0    95    2657265    8512180  23.8  15.3  1.4 25.3  2.0 21.2  2.1  0.1 25.1   7.5
+corpus2_dev__coro_generators         198    0   131    5115635   12268120  29.4   4.3  2.1 21.7  2.5 22.8  2.4  0.1 33.6  10.5
+corpus2_dev__csv_report               50    0    46    2293064    6196680  27.0  12.2  1.6 28.8  2.0 20.8  2.1  0.2 22.5   9.8
+corpus2_dev__diff_levenshtein         80    0    55    1802660    5665460  24.1  14.6  1.6 27.6  1.9 19.2  1.8  0.1 24.7   8.5
+corpus2_dev__ecs_world               124    0   121    4889952   12283220  28.5  15.7  1.7 24.3  1.9 23.0  1.8  0.1 22.0   9.6
+corpus2_dev__event_promise             9    0    76    2081694    1413120  59.6  18.9  2.5 19.3  2.1 28.6  1.7  0.1 17.1   9.6
+corpus2_dev__expr_compiler           228   42   247    9069907   16555020  35.4   7.4  1.9 30.1  2.6 16.5  2.4  0.1 25.9  13.3
+corpus2_dev__iter_pipeline            66    0    51    2435769    5877380  29.3  22.5  1.6 19.5  2.3 21.7  1.9  0.1 21.5   9.0
+corpus2_dev__lua_parser              156    0   259   12682252   17683460  41.8   6.9  1.5 31.3  2.8 20.3  2.5  0.2 25.3   9.2
+corpus2_dev__memo_cache              188    0    74    4672616   12167940  27.7   6.2  1.8 29.1  2.2 19.5  2.3  0.1 29.7   9.2
+corpus2_dev__oop_mixins              118    0   166    5307611   11798200  31.0   7.2  1.4 33.0  2.3 17.7  2.8  0.1 27.2   8.3
+corpus2_dev__particles_physics       115    0   119    7066658   16170820  30.4  21.6  1.2 26.6  2.2 16.9  1.9  0.1 20.2   9.5
+corpus2_dev__real_dis_arm            141    0   142    6773206   13768140  33.0   5.5  1.7 32.1  2.3 21.3  2.4  0.1 25.1   9.6
+corpus2_dev__real_dis_x86            135    0   209    8775606   15436400  36.2   7.0  1.5 35.1  2.4 18.4  2.2  0.1 23.8   9.5
+corpus2_dev__regex_nfa                51    0   127    2159378    3788740  36.3   9.3  1.4 32.1  2.1 17.4  2.8  0.0 27.8   7.1
+corpus2_dev__template_gsub             9    0    80    1438777    1564700  47.9  15.8  2.6 20.9  2.3 29.3  1.8  0.1 17.8   9.5
+corpus2_dev__text_adventure           81    0    89    4789634   10254020  31.8   4.7  2.0 28.7  2.4 26.4  2.4  0.1 23.5   9.8
+corpus2_dev__varargs_util             16    0    36     639960    1345060  32.2  19.8  2.6 19.9  2.0 24.8  1.8  0.1 19.8   9.3
+corpus2_dev__wordfreq_wrap            37    0    34    1854052    3557660  34.3  11.5  2.4 24.3  2.0 25.2  2.1  0.1 23.3   9.1
+corpus2_heldout__bigint_rsa           94    0    77    3877667    8073540  32.4  10.8  2.1 25.6  2.2 21.6  2.1  0.1 24.1  11.4
+corpus2_heldout__dijkstra_routes     154    0    76    4863694   12448400  28.1  11.9  1.5 30.6  2.2 18.6  2.2  0.0 25.8   7.2
+corpus2_heldout__forth_vm             49    0    20    2678550    3503260  43.3   7.8  1.6 33.2  2.5 14.1  2.4  0.0 30.1   8.1
+corpus2_heldout__log_analyzer         19    0    22    1682248    2611700  39.2  12.9  2.4 25.1  2.3 26.5  1.9  0.1 19.9   8.9
+corpus2_heldout__markov_text          20    0    18    1645397    2998560  35.4  18.8  2.2 20.6  1.9 26.7  1.7  0.1 20.3   7.7
+corpus2_heldout__prototype_objects   179    0   119    8156123   18819900  30.2   7.8  1.2 30.6  2.0 20.5  2.8  0.1 27.0   8.1
+corpus2_heldout__real_dis_mips        62    0    96    3288373    5964740  35.5   5.1  1.9 33.8  2.5 19.8  2.1  0.1 25.9   8.8
+corpus2_heldout__real_dis_ppc         56    0    66    2997871    4865480  38.1   4.5  1.6 36.0  2.4 19.0  2.3  0.1 26.6   7.7
+corpus2_heldout__roguelike_turns     303    0   177   10764400   22823200  32.0  10.0  1.2 31.0  2.2 18.2  2.1  0.1 26.1   8.9
+corpus2_heldout__scheme_interp       136    0   152    4953873    8703140  36.3   5.9  1.8 27.9  2.5 21.0  2.3  0.1 29.6   9.1
+corpus2_heldout__stream_closures     229    0   153   21298406   38326940  35.7  25.3  0.6 26.1  2.2 12.9  2.2  0.2 20.8   9.7
+corpus2_heldout__sudoku_solver       183    2   120    4065648   11188180  26.7  14.6  1.9 23.8  2.0 20.1  1.9  0.1 26.5   9.1
+corpus2_heldout__vending_fsm          75    0    42    3595822    6646660  35.1   7.9  1.1 33.8  2.1 17.0  2.5  0.0 25.8   9.8
+corpus__astar_jumper                 426    0   231   20521722   45227460  31.2   5.3  1.5 33.1  2.5 21.3  2.3  0.1 24.6   9.3
+corpus__class_middleclass             71    0    47    3579096    7279080  33.0   7.7  1.8 32.6  2.5 20.5  2.4  0.1 23.5   8.8
+corpus__classic_vector                17    0     9    2265938    5141120  30.6  19.7  0.7 28.4  2.0 20.2  1.8  0.0 19.1   8.1
+corpus__containers_lru_heap          134    0    79    9114899   13172920  40.9  10.9  1.2 31.3  2.2 18.9  2.2  0.1 24.3   8.7
+corpus__coro_scheduler                65    0   108    3357817    6219940  35.1   9.4  2.2 28.4  2.4 21.0  2.4  0.1 23.0  11.2
+corpus__csv_ini_yaml                  40    1    89    2559121    4570660  35.9  13.3  2.0 27.4  2.1 22.3  2.1  0.3 21.7   8.7
+corpus__inspect_lua                  167    0   232    8300795   16681080  33.2   5.3  2.0 28.2  2.4 25.0  2.3  0.1 25.2   9.6
+corpus__json_rxi                      30    0   110    2372136    3191320  42.6  15.1  2.4 20.5  2.2 28.3  1.9  0.1 20.5   9.1
+corpus__lua_lexer                     68    0    37    3098826    5401820  36.5   8.1  1.3 30.2  2.5 20.6  2.2  0.0 26.6   8.5
+corpus__markdown_conv                 48    0   116    2751950    5342060  34.0   9.0  1.8 27.7  2.3 23.5  2.7  0.2 23.9   8.8
+corpus__msgpack_pure                  57    0   149    5139187    7383380  41.0  10.0  1.7 25.4  2.3 24.5  1.9  0.1 22.6  11.4
+corpus__mustache_lustache             82    2    58    5462469   10554460  34.1   8.0  1.8 27.5  2.2 26.4  1.9  0.1 23.4   8.5
+corpus__parser_combinator            130    0   146    4003168    6211400  39.2   8.4  1.9 23.9  2.4 20.1  2.3  0.3 31.8   9.0
+corpus__penlight_mix                  85    0   143    5277875   10741320  32.9  12.2  2.8 22.5  2.3 26.5  2.0  0.2 19.8  11.8
+corpus__serpent_ser                   64    0   104    3458696    4864440  41.6   6.9  1.8 28.9  2.2 21.1  2.4  0.2 27.1   9.3
+corpus__sha2_base64                   18    0    40    1674455    2393060  41.2  21.0  1.9 24.4  1.8 24.0  1.5  0.1 17.9   7.4
+corpus__template_etlua                30    0    58    4917672    4787320  50.7  10.6  1.4 35.1  2.1 18.3  2.1  0.1 22.9   7.4
+corpus__testrunner_luaunit            65    0   252    5792874    6369520  47.6   8.1  2.2 20.1  2.5 30.4  2.2  0.2 24.8   9.5
+jit-trace__alloc_ctor                  1    0     0      58120     157940  26.9  23.6  4.7 13.8  1.6 28.0  1.4  0.1 18.6   8.0
+jit-trace__array_rec                   2    0     1      72939     265140  21.6  29.8  3.5 14.4  1.9 24.8  1.6  0.1 15.5   8.3
+jit-trace__dot                         2    0     2      71100     279680  20.3  29.3  3.3 14.5  1.6 25.3  1.4  0.1 15.4   9.2
+jit-trace__field_global                4    0    10     575255     329820  63.6  19.8  4.3 16.4  2.0 25.1  1.9  0.1 20.3  10.2
+jit-trace__field_method                4    0     9     430378     455760  48.6  20.2  4.6 16.9  2.1 28.6  1.6  0.1 16.3   9.6
+jit-trace__field_rw                    4    0     1     517199     448640  53.5  20.7  4.4 16.2  1.9 30.5  1.6  0.1 16.1   8.5
+jit-trace__float_loop                  3    0     3     363799     278800  56.6  18.3  6.7 13.3  2.3 25.9  1.7  0.2 21.2  10.3
+jit-trace__float_poly                  4    0     1     311740     349140  47.2  19.3  4.3 16.8  2.1 28.7  1.7  0.1 18.3   8.7
+jit-trace__inline_2                    3    0     8     353005     277400  56.0  19.1  4.8 14.8  1.8 25.7  1.8  0.1 20.5  11.3
+jit-trace__inline_leaf                 4    0    10     268078     330580  44.8  18.9  5.8 16.1  1.7 24.5  1.8  0.2 21.1   9.7
+jit-trace__int_rec2                    2    0     1      83500     277980  23.1  30.2  4.4 15.5  2.0 23.3  1.4  0.2 14.9   8.1
+jit-trace__int_sum                     4    0     1     345960     405020  46.1  19.2  5.1 17.3  1.9 28.3  1.3  0.2 16.9   9.8
+jit-trace__licm_expr                   3    0     7     126759     309740  29.0  27.0  4.2 15.2  1.7 24.5  1.6  0.1 17.2   8.3
+jit-trace__multret                     3    0     4     509684     345900  59.6  23.7  4.0 18.1  1.8 22.8  1.5  0.1 18.3   9.7
+jit-trace__oop_inherit                 1    0     1     128319     331960  27.9  38.5  3.2 16.1  1.7 20.1  1.3  0.2 11.9   7.0
+jit-trace__oop_override                4    0     0     146920     442260  24.9  20.1  3.2 25.0  1.9 20.7  1.7  0.1 18.8   8.2
+jit-trace__rec_loop                   24    0    22    1070614    1210220  46.9   9.0  2.3 18.3  2.6 24.0  2.0  0.1 30.4  11.3
+jit-trace__short_inner                11    0     7     465653     570140  45.0  16.7  2.7 18.5  2.1 23.5  2.0  0.1 26.0   8.4
+jit-trace__sink_tuple                  1    0     1      92000     209300  30.5  40.5  3.5 11.6  1.5 20.2  1.2  0.1 13.2   8.2
+jit-trace__sink_vec                    1    0     0     132960     182480  42.2  36.6  5.5 12.0  1.4 20.5  1.4  0.1 13.7   8.8
+jit-trace__str_concat                  1    0     0     142480     151380  48.5  10.9  7.0 15.6  1.8 27.5  1.8  0.3 24.6  10.6
+jit-trace__tail_loop                   5    0     4    1075650     443500  70.8  20.4  3.7 18.3  2.5 23.1  1.7  0.1 20.6   9.6
+jit-trace__tfor_loops                  4    0     0      92900     390660  19.2  24.2  3.2 14.5  1.8 27.2  1.5  0.1 20.3   7.3
+jit-trace__type_entry                  6    0     2     429518     448600  48.9  20.1  3.2 17.7  1.8 25.4  1.8  0.1 21.5   8.2
+jit-trace__type_entry_stable           5    0     2     369260     365200  50.3  21.3  3.9 16.8  1.9 23.7  1.9  0.1 21.6   8.8
+jit-trace__type_late                   5    0     2      91439     466220  16.4  28.7  2.9 16.2  1.8 21.0  1.5  0.1 17.6  10.3
+jit-trace__type_late_stable            3    0     2      71400     276640  20.5  27.1  3.5 13.6  1.7 24.8  1.4  0.1 19.2   8.6
+jit-trace__upval_acc                   2    0     1      64959     255380  20.3  32.8  4.3 13.0  1.9 23.2  1.5  0.1 15.2   8.0
+jit-trace__upval_inv                   3    0     0      80180     289640  21.7  26.6  2.8 15.5  1.7 24.9  1.8  0.2 17.9   8.6
+lib__assert_ok                         2    0     0      80500     329020  19.7  30.7  5.0 15.7  1.4 22.5  1.8  0.1 14.8   8.0
+lib__byte                              2    0     0      75820     262940  22.4  24.7  4.2 18.5  1.8 24.2  1.7  0.2 16.7   8.0
+lib__byte_multi                        2    0     0      83460     284060  22.7  24.1  3.6 21.2  1.7 24.1  1.5  0.1 15.8   7.8
+lib__char                              2    0     0      70140     194520  26.5  11.8  5.6 19.4  1.9 28.6  2.4  0.2 19.9  10.2
+lib__co_wrap                           1    0     2      54120     131820  29.1  10.7  9.5 13.1  2.8 32.3  2.1  0.1 17.0  12.4
+lib__co_yield                          1    0     2      47660     129480  26.9   6.3  8.0 15.6  2.7 34.8  1.8  0.2 17.2  13.3
+lib__concat_op                         2    0     0      75240     216240  25.8  11.7  6.0 19.8  2.0 27.6  2.2  0.2 19.9  10.7
+lib__concat_op_str                     2    0     0      88880     208300  29.9  13.1  6.0 20.6  2.0 26.6  2.0  0.1 19.5  10.1
+lib__error_tbl                         1    0     2      56120     100700  35.8   6.5  9.9 13.5  2.9 29.3  2.4  0.2 18.9  16.4
+lib__find_cap                          0    0     2      38280          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__find_pat                          2    0     0      89120     311000  22.3  25.5  4.4 18.4  1.8 24.3  1.4  0.2 15.0   9.2
+lib__find_plain                        2    0     0      81240     268300  23.2  25.0  4.3 18.7  1.9 23.6  1.7  0.1 16.0   8.7
+lib__fmt_d                             2    0     0      74540     266000  21.9  23.1  4.4 19.5  2.0 24.4  1.8  0.2 16.7   8.1
+lib__fmt_f                             0    0     2      27260          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__fmt_g                             0    0     2      26860          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__fmt_mixed                         0    0     2      55000          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__fmt_q                             0    0     2      30980          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__fmt_s                             2    0     0      77460     282140  21.5  27.7  4.4 18.0  1.6 23.9  1.5  0.2 15.2   7.5
+lib__fmt_x_pad                         2    0     0      78620     280400  21.9  24.2  3.9 20.1  1.8 23.5  1.5  0.1 16.4   8.5
+lib__getmt                             2    0     0      79780     335020  19.2  30.9  4.8 15.7  1.7 23.5  1.5  0.1 13.3   8.6
+lib__gmatch_words                      4    0     4     130800     292520  30.9   9.6  4.0 26.8  2.1 21.8  2.2  0.2 24.0   9.4
+lib__gsub_fn                           1    0     2      51000      94960  34.9   4.9 10.3 12.1  3.6 30.1  1.7  0.3 22.5  14.5
+lib__gsub_str                          0    0     2      29500          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__gsub_tbl                          0    0     2      35520          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__it_ipairs                         4    0     1      99400     341360  22.6  23.7  2.8 21.5  1.6 20.5  1.8  0.1 20.2   7.7
+lib__it_next                           5    0     1      90478     349900  20.5  15.4  3.8 15.6  1.8 27.7  2.0  0.1 25.1   8.6
+lib__it_next_empty                     2    0     0      64260     283280  18.5  25.0  6.2 16.2  1.5 25.0  1.7  0.1 16.5   7.8
+lib__it_pairs                          4    0     1      98000     363620  21.2  15.4  3.6 16.2  1.6 28.6  2.0  0.1 24.8   7.8
+lib__it_pairs_hash                     4    0     1     100599     372120  21.3  15.6  2.9 16.9  1.6 30.4  2.0  0.1 22.5   7.9
+lib__len_op                            2    0     0      75240     297320  20.2  34.6  3.9 15.0  1.6 21.9  1.4  0.1 14.2   7.2
+lib__len_tbl                           2    0     0      74880     211060  26.2  21.5  5.9 15.6  1.8 24.9  1.9  0.2 18.4   9.8
+lib__load_small                        0    0     1      34840          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__lower                             2    0     0      81060     216520  27.2  13.9  5.2 19.5  1.8 29.3  2.1  0.2 18.5   9.6
+lib__m_abs                             2    0     0      64460     232420  21.7  21.2  5.3 16.8  1.8 25.0  1.7  0.1 17.8  10.2
+lib__m_floor                           2    0     0      63820     242820  20.8  20.0  5.3 17.4  1.8 27.0  1.7  0.1 18.0   8.8
+lib__m_fmod                            0    0     2      37320          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__m_max                             2    0     0      61140     224180  21.4  21.0  5.2 17.4  1.7 25.9  2.0  0.1 17.5   9.2
+lib__m_min                             2    0     0      62120     215520  22.4  20.6  5.3 17.6  2.2 24.9  1.7  0.2 18.4   9.0
+lib__m_pow_op                          2    0     0      55640     206120  21.3  21.1  5.5 18.0  1.7 25.3  1.7  0.1 17.8   9.0
+lib__m_random                          2    0     0      64740     268220  19.4  20.0  4.6 15.0  1.5 24.0  1.5  0.2 16.2  17.0
+lib__m_random_f                        2    0     0      67300     241760  21.8  20.4  5.3 15.0  1.9 26.0  1.9  0.1 19.1  10.2
+lib__m_sin                             2    0     0      66220     239260  21.7  19.6  5.6 15.8  2.0 24.5  1.5  0.2 20.6  10.3
+lib__m_sqrt                            2    0     0      73400     255680  22.3  20.9  6.0 17.5  1.7 25.7  1.7  0.2 16.3  10.1
+lib__m_tointeger                       2    0     0      61980     260580  19.2  17.3  4.5 14.2  1.3 21.4  1.4  0.2 22.3  17.3
+lib__m_type                            2    0     0     124440     379020  24.7  22.3  4.7 17.8  1.7 30.4  1.4  0.2 13.2   8.3
+lib__m_ult                             0    0     2      77460          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__match                             2    0     0      87180     351760  19.9  29.7  3.6 19.3  1.7 22.9  1.4  0.1 14.4   7.0
+lib__os_clock                          0    0     2      20440          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__pcall_err                         1    0     2      65098     124660  34.3   6.1 10.1 18.9  3.1 28.2  1.9  0.3 17.3  14.1
+lib__pcall_ok                          2    0     0      70580     248540  22.1  21.0  5.7 17.1  1.8 25.8  1.9  0.2 16.9   9.6
+lib__rawget_set                        2    0     0      77120     336500  18.6  34.7  3.8 16.9  1.4 21.3  1.3  0.1 13.3   7.2
+lib__rep                              12    0     0     214420     640320  25.1   6.0  3.5 25.9  1.8 24.2  1.6  0.1 27.8   9.0
+lib__rep_sep                          11    0     0     261660     617280  29.8   6.1  3.5 26.0  1.9 22.8  2.3  0.1 28.4   8.8
+lib__reverse                           2    0     0      90460     225400  28.6  13.0  6.1 19.1  1.9 29.5  1.8  0.2 18.6   9.8
+lib__sel_count                         2    0     0      71920     214520  25.1  21.6  5.3 16.3  1.9 25.2  1.8  0.1 18.0   9.7
+lib__sel_loop                          2    0     2      81559     223300  26.8  23.0  5.0 16.4  2.0 23.9  1.8  0.1 17.1  10.7
+lib__sel_n                             2    0     0      90900     296380  23.5  20.9  6.2 15.6  1.7 26.6  1.5  0.1 16.2  11.1
+lib__setmt                             2    0     0      84020     355640  19.1  31.9  3.2 17.7  1.5 23.4  1.4  0.1 14.5   6.3
+lib__str_eq                            2    0     0      80060     306720  20.7  26.9  3.7 14.8  1.6 19.6  1.4  0.1 21.0  10.8
+lib__str_eq_dyn                        2    0     0      89240     306960  22.5  27.9  4.7 16.4  2.2 24.3  1.5  0.2 14.1   8.7
+lib__str_eq_long                       2    0     0      90560     331140  21.5  22.5  4.9 16.7  1.9 26.0  1.6  0.1 16.8   9.4
+lib__str_idx_concat_key                2    0     0      62340     182900  25.4  11.3  5.6 20.0  2.0 28.7  1.9  0.1 20.6   9.7
+lib__str_lt                            3    0     2      81180     298520  21.4  21.7  4.4 18.8  1.8 24.5  1.8  0.1 18.4   8.5
+lib__str_lt_short                      3    0     2      74340     305340  19.6  25.1  3.5 18.9  1.7 23.4  1.7  0.1 18.2   7.4
+lib__str_method_len                    2    0     0      82980     312120  21.0  28.3  4.6 15.8  1.9 25.1  1.6  0.2 14.2   8.4
+lib__string_key_const                  2    0     0      65720     311320  17.4  30.4  4.2 17.2  2.0 21.5  1.7  0.1 15.2   7.8
+lib__string_key_dyn                    2    0     0      66440     263020  20.2  24.0  4.6 17.7  1.7 26.0  1.5  0.1 16.6   7.9
+lib__sub                               2    0     0      83540     324380  20.5  30.4  3.3 19.2  1.6 22.6  1.5  0.1 14.9   6.5
+lib__sub_1char                         2    0     0      98660     366720  21.2  27.7  3.9 18.9  1.6 23.2  1.7  0.1 15.7   7.2
+lib__tconcat                           0    0     2      35420          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tconcat_num                       0    0     2      36800          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tfront_1k                         0    0     2      43120          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tinsert_append                    5    0     3     116817     346440  25.2  11.4  4.4 22.2  2.0 23.1  2.2  0.1 24.9   9.5
+lib__tinsert_front                     0    0     2      41719          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tinsert_idx                       4    0     1     138199     415040  25.0  10.3  5.3 24.0  2.1 23.0  2.2  0.2 21.9  11.0
+lib__tmove                             2    0     0      98097     285480  25.6  28.8  4.1 16.7  1.5 22.7  1.6  0.1 16.5   8.0
+lib__tmove_1k                          0    0     2      33959          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tonumber_bad                      2    0     0      73740     295700  20.0  25.9  4.6 15.8  1.6 24.2  1.6  0.1 15.7  10.5
+lib__tonumber_base                     0    0     2      35340          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tonumber_flt                      2    0     0      89080     328640  21.3  26.9  4.3 16.2  1.8 25.4  1.5  0.1 15.8   8.0
+lib__tonumber_int                      2    0     0      76160     294740  20.5  26.9  4.2 16.1  1.5 24.8  1.6  0.1 16.2   8.6
+lib__tonumber_num                      2    0     0      64660     233620  21.7  21.7  4.7 17.0  1.8 26.0  1.7  0.2 17.2   9.7
+lib__tostring_flt                      3    0     0      90220     263780  25.5  10.8  4.6 22.7  1.9 27.3  2.1  0.1 21.4   9.2
+lib__tostring_int                      3    0     0      84200     249560  25.2  11.5  4.6 23.1  1.9 25.8  2.1  0.2 21.6   9.3
+lib__tostring_tbl                      0    0     2      39860          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tpack                            19    0     0     227019     832460  21.4   7.9  2.5 27.4  1.9 19.0  2.0  0.1 31.9   7.3
+lib__tremove_front                     2    0     0     117240     467080  20.1  24.6  4.4 16.9  1.5 25.7  1.7  0.1 15.0  10.0
+lib__tremove_pop                       2    0     7     107957     205060  34.5   9.2  5.5 23.0  1.7 26.4  2.2  0.3 22.0   9.8
+lib__tsort_cmp                         7    0     8     232320     618080  27.3  13.7  3.3 18.0  2.2 28.8  2.0  0.2 21.9   9.9
+lib__tsort_int                        10    0    12     221040     777540  22.1  19.8  2.8 20.3  2.0 23.8  1.6  0.1 21.4   8.1
+lib__tsort_str                         0    0     2      63540          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+lib__tunpack                           2    0     0     100120     339300  22.8  28.2  4.2 15.9  1.6 24.7  1.4  0.2 15.5   8.3
+lib__type_call                         4    0     0      81740     331920  19.8  23.0  3.8 19.9  2.0 21.5  1.7  0.1 19.9   8.1
+lib__upper                             2    0     0     115860     307860  27.3  11.0  5.1 18.3  2.1 30.0  1.3  0.2 15.0  17.0
+lib__utf8_len                          0    0     2      33860          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+programs__binary_trees                22    0    11     688080    1547360  30.8   3.6  3.7 18.4  2.2 29.7  2.6  0.1 29.1  10.5
+programs__closures                     3    0    30     300928     640320  32.0  27.7  3.1 15.3  2.2 24.5  1.8  0.1 16.2   9.2
+programs__coroutines                   3    0     6     219140     566600  27.9   6.5  5.1 13.5  2.7 39.1  1.7  0.3 17.1  14.1
+programs__fannkuch                    20    0    13     308488    1077580  22.3  20.0  2.4 20.7  2.1 19.1  1.8  0.1 25.2   8.6
+programs__fasta                        8    0     8     163819     439160  27.2   5.3  3.4 24.7  1.9 23.1  2.4  0.1 30.6   8.4
+programs__fib                         10    0     1     227340     447840  33.7   3.8  4.4 13.8  2.2 26.3  2.3  0.1 35.2  11.9
+programs__gc_churn                     1    0     2     162699     253220  39.1  13.4 11.4 11.6  2.2 33.0  1.4  0.2 16.9  10.0
+programs__heapsort                    31    0     4    1002256    2131240  32.0  15.3  2.5 20.4  2.0 23.7  1.6  0.1 23.1  11.3
+programs__json                        17    0    66    1216657    1460460  45.4   6.3  2.4 26.6  2.2 26.2  2.4  0.1 25.4   8.3
+programs__knucleotide                  4    0     0     253140     917560  21.6  25.4  2.8 18.4  1.9 27.1  1.3  0.1 14.3   8.7
+programs__load_big                     0    0     2      36700          0 100.0   0.0  0.0  0.0  0.0  0.0  0.0  0.0  0.0   0.0
+programs__loops_arith                  4    0     2     162700     628600  20.6  22.8  4.1 14.4  1.8 29.3  1.6  0.1 16.8   9.1
+programs__mandelbrot                   5    0     1     117900     386040  23.4  16.0  3.9 19.5  1.9 23.5  1.9  0.1 22.1  11.1
+programs__matmul                      17    0    11     378159    1551680  19.6  19.9  2.5 22.0  1.7 22.7  1.6  0.2 19.6   9.7
+programs__metamethods                  1    0     0     159739     546800  22.6  37.4  2.0 18.2  1.6 20.3  1.6  0.1 13.1   5.6
+programs__nbody                        6    0     3     433643    1544400  21.9  29.4  1.0 21.7  1.3 23.1  1.5  0.0 16.6   5.4
+programs__oop_methods                  5    0     0     275020     791580  25.8  21.6  2.3 22.0  2.0 23.6  1.5  0.7 15.5  10.7
+programs__pcall_error                  4    0     6     294140     595300  33.1  12.6  4.4 14.1  2.7 34.3  2.0  0.2 17.0  12.6
+programs__queens                      40    0    29     539887    1901620  22.1   6.2  2.7 24.7  1.9 21.2  2.1  0.1 30.5  10.6
+programs__sieve                       13    0    16     392859    1277200  23.5  22.0  2.9 18.8  1.8 23.0  1.8  0.2 19.8   9.6
+programs__spectral_norm               17    0     0     231338    1137940  16.9  25.5  1.9 20.1  1.8 20.2  1.7  0.2 22.0   6.7
+programs__string_ops                   2    0     2     196080     423020  31.7  10.0  7.8 12.3  2.3 33.3  1.7  0.3 20.1  12.2
+programs__table_array                  9    0     2     362440    1242820  22.6  28.1  2.4 15.3  1.7 26.1  1.6  0.1 17.4   7.2
+programs__table_hash                   7    0     0     328040    1212120  21.3  20.5  3.2 11.7  1.9 30.2  1.4  0.1 19.0  12.0
+programs__varargs                      1    0     4     119839     180480  39.9   6.9  6.0 21.9  2.2 31.4  1.8  0.2 18.6  10.8
+real__game_loop                       36    0     6    1238293    2640040  31.9  15.7  1.5 28.4  2.3 19.0  1.9  0.1 24.2   6.9
+real__json_roundtrip                  35    0    71    1536285    3043460  33.5   5.4  2.1 26.3  2.2 25.7  2.5  0.1 27.5   8.3
+real__lua_interp                      36    0    51    1743748    2957740  37.1  11.1  1.6 29.1  2.3 19.0  2.5  0.1 26.8   7.6
+real__template_engine                  4    0    18     507598     314820  61.7   8.4  3.5 24.3  2.4 24.9  2.2  0.1 24.3   9.8
+real__wordfreq                        11    0    16     458717    1002960  31.4  10.9  2.1 26.2  2.0 25.2  2.1  0.1 23.4   8.1
+
+compile share of the run (TSC ticks: recorder + pipeline of installed/failed traces, over the run's ticks since start):
+  apps__events                       total   2.4%  (rec  0.9%, pipeline  1.5%; run      62.8 Mtick, cpu     33.1 ms)
+  apps__expr_lang                    total  20.3%  (rec  6.3%, pipeline 14.0%; run      62.8 Mtick, cpu     33.1 ms)
+  apps__lru_cache                    total  12.2%  (rec  3.9%, pipeline  8.3%; run      94.3 Mtick, cpu     39.1 ms)
+  apps__markdown                     total   7.0%  (rec  2.2%, pipeline  4.8%; run      55.9 Mtick, cpu     29.7 ms)
+  apps__raytrace                     total  37.9%  (rec 13.6%, pipeline 24.3%; run      32.4 Mtick, cpu     17.9 ms)
+  awfy__bounce                       total   8.6%  (rec  2.3%, pipeline  6.3%; run      22.0 Mtick, cpu     12.6 ms)
+  awfy__cd                           total  31.8%  (rec  9.8%, pipeline 21.9%; run      89.9 Mtick, cpu     47.7 ms)
+  awfy__deltablue                    total  32.4%  (rec 13.7%, pipeline 18.8%; run      42.0 Mtick, cpu     22.8 ms)
+  awfy__havlak                       total  15.2%  (rec  5.3%, pipeline  9.9%; run      79.8 Mtick, cpu     41.7 ms)
+  awfy__json                         total  14.3%  (rec  4.1%, pipeline 10.2%; run      72.7 Mtick, cpu     27.0 ms)
+  awfy__list                         total   8.9%  (rec  3.2%, pipeline  5.8%; run      38.5 Mtick, cpu     20.8 ms)
+  awfy__mandelbrot                   total   0.6%  (rec  0.1%, pipeline  0.4%; run     109.5 Mtick, cpu     56.4 ms)
+  awfy__nbody                        total   6.1%  (rec  1.9%, pipeline  4.2%; run      24.9 Mtick, cpu     13.6 ms)
+  awfy__permute                      total  17.7%  (rec  6.2%, pipeline 11.5%; run      12.3 Mtick, cpu      5.2 ms)
+  awfy__queens                       total  13.5%  (rec  3.4%, pipeline 10.1%; run      26.1 Mtick, cpu     14.7 ms)
+  awfy__richards                     total  24.6%  (rec  9.8%, pipeline 14.9%; run      20.8 Mtick, cpu     12.0 ms)
+  awfy__sieve                        total   1.8%  (rec  0.4%, pipeline  1.4%; run      43.6 Mtick, cpu     23.2 ms)
+  awfy__storage                      total   1.6%  (rec  0.5%, pipeline  1.1%; run      40.8 Mtick, cpu     22.0 ms)
+  awfy__towers                       total  19.6%  (rec  5.5%, pipeline 14.0%; run      15.6 Mtick, cpu      9.4 ms)
+  corpus2_dev__bignum_arith          total   3.4%  (rec  0.8%, pipeline  2.6%; run     331.0 Mtick, cpu    166.2 ms)
+  corpus2_dev__coro_generators       total   2.5%  (rec  0.7%, pipeline  1.7%; run     706.8 Mtick, cpu    254.9 ms)
+  corpus2_dev__csv_report            total   1.4%  (rec  0.4%, pipeline  1.0%; run     622.2 Mtick, cpu    312.9 ms)
+  corpus2_dev__diff_levenshtein      total   4.3%  (rec  1.0%, pipeline  3.3%; run     174.2 Mtick, cpu     89.4 ms)
+  corpus2_dev__ecs_world             total   3.7%  (rec  1.0%, pipeline  2.6%; run     469.2 Mtick, cpu    191.7 ms)
+  corpus2_dev__event_promise         total   1.8%  (rec  1.1%, pipeline  0.7%; run     193.6 Mtick, cpu     98.8 ms)
+  corpus2_dev__expr_compiler         total   5.1%  (rec  1.8%, pipeline  3.3%; run     503.8 Mtick, cpu    255.3 ms)
+  corpus2_dev__iter_pipeline         total   9.5%  (rec  2.8%, pipeline  6.7%; run      87.9 Mtick, cpu     45.9 ms)
+  corpus2_dev__lua_parser            total   7.0%  (rec  2.9%, pipeline  4.1%; run     434.7 Mtick, cpu    210.0 ms)
+  corpus2_dev__memo_cache            total   2.1%  (rec  0.6%, pipeline  1.6%; run     784.7 Mtick, cpu    394.6 ms)
+  corpus2_dev__oop_mixins            total   2.1%  (rec  0.7%, pipeline  1.5%; run     800.8 Mtick, cpu    311.0 ms)
+  corpus2_dev__particles_physics     total  11.4%  (rec  3.5%, pipeline  7.9%; run     204.6 Mtick, cpu    104.7 ms)
+  corpus2_dev__real_dis_arm          total   1.9%  (rec  0.6%, pipeline  1.2%; run    1109.2 Mtick, cpu    557.1 ms)
+  corpus2_dev__real_dis_x86          total   3.8%  (rec  1.4%, pipeline  2.5%; run     629.4 Mtick, cpu    324.1 ms)
+  corpus2_dev__regex_nfa             total   1.9%  (rec  0.7%, pipeline  1.2%; run     313.2 Mtick, cpu    159.5 ms)
+  corpus2_dev__template_gsub         total   0.4%  (rec  0.2%, pipeline  0.2%; run     678.7 Mtick, cpu    341.7 ms)
+  corpus2_dev__text_adventure        total   1.4%  (rec  0.5%, pipeline  1.0%; run    1049.7 Mtick, cpu    375.1 ms)
+  corpus2_dev__varargs_util          total   0.3%  (rec  0.1%, pipeline  0.2%; run     639.1 Mtick, cpu    321.6 ms)
+  corpus2_dev__wordfreq_wrap         total   2.2%  (rec  0.8%, pipeline  1.5%; run     244.6 Mtick, cpu    124.4 ms)
+  corpus2_heldout__bigint_rsa        total   1.7%  (rec  0.5%, pipeline  1.1%; run     713.4 Mtick, cpu    213.5 ms)
+  corpus2_heldout__dijkstra_routes   total   3.7%  (rec  1.0%, pipeline  2.7%; run     464.2 Mtick, cpu    234.1 ms)
+  corpus2_heldout__forth_vm          total   2.9%  (rec  1.2%, pipeline  1.6%; run     214.6 Mtick, cpu    109.4 ms)
+  corpus2_heldout__log_analyzer      total   0.5%  (rec  0.2%, pipeline  0.3%; run     901.4 Mtick, cpu    452.8 ms)
+  corpus2_heldout__markov_text       total   0.9%  (rec  0.3%, pipeline  0.6%; run     500.3 Mtick, cpu    211.3 ms)
+  corpus2_heldout__prototype_objects total   2.4%  (rec  0.7%, pipeline  1.7%; run    1116.8 Mtick, cpu    408.5 ms)
+  corpus2_heldout__real_dis_mips     total   1.1%  (rec  0.4%, pipeline  0.7%; run     838.4 Mtick, cpu    421.7 ms)
+  corpus2_heldout__real_dis_ppc      total   0.9%  (rec  0.3%, pipeline  0.5%; run     889.6 Mtick, cpu    447.2 ms)
+  corpus2_heldout__roguelike_turns   total   9.0%  (rec  2.9%, pipeline  6.1%; run     371.9 Mtick, cpu    160.3 ms)
+  corpus2_heldout__scheme_interp     total   2.5%  (rec  0.9%, pipeline  1.6%; run     552.2 Mtick, cpu    278.4 ms)
+  corpus2_heldout__stream_closures   total  17.1%  (rec  6.1%, pipeline 11.0%; run     347.7 Mtick, cpu    123.9 ms)
+  corpus2_heldout__sudoku_solver     total   2.7%  (rec  0.7%, pipeline  2.0%; run     567.5 Mtick, cpu    285.6 ms)
+  corpus2_heldout__vending_fsm       total   1.6%  (rec  0.6%, pipeline  1.0%; run     650.5 Mtick, cpu    185.8 ms)
+  corpus__astar_jumper               total   4.8%  (rec  1.5%, pipeline  3.3%; run    1379.3 Mtick, cpu    400.8 ms)
+  corpus__class_middleclass          total   5.9%  (rec  2.0%, pipeline  4.0%; run     182.7 Mtick, cpu     94.7 ms)
+  corpus__classic_vector             total   6.9%  (rec  2.1%, pipeline  4.8%; run     107.2 Mtick, cpu     55.5 ms)
+  corpus__containers_lru_heap        total   5.5%  (rec  2.3%, pipeline  3.3%; run     401.6 Mtick, cpu    202.7 ms)
+  corpus__coro_scheduler             total   2.2%  (rec  0.8%, pipeline  1.4%; run     433.7 Mtick, cpu    219.1 ms)
+  corpus__csv_ini_yaml               total   1.0%  (rec  0.4%, pipeline  0.7%; run     684.7 Mtick, cpu    344.9 ms)
+  corpus__inspect_lua                total   2.9%  (rec  1.0%, pipeline  2.0%; run     849.4 Mtick, cpu    262.9 ms)
+  corpus__json_rxi                   total   0.7%  (rec  0.3%, pipeline  0.4%; run     751.5 Mtick, cpu    377.7 ms)
+  corpus__lua_lexer                  total   2.2%  (rec  0.8%, pipeline  1.4%; run     390.6 Mtick, cpu    133.4 ms)
+  corpus__markdown_conv              total   1.5%  (rec  0.5%, pipeline  1.0%; run     543.3 Mtick, cpu    274.0 ms)
+  corpus__msgpack_pure               total   1.1%  (rec  0.4%, pipeline  0.6%; run    1179.9 Mtick, cpu    474.7 ms)
+  corpus__mustache_lustache          total   2.3%  (rec  0.8%, pipeline  1.5%; run     689.7 Mtick, cpu    348.0 ms)
+  corpus__parser_combinator          total   1.5%  (rec  0.6%, pipeline  0.9%; run     695.4 Mtick, cpu    350.0 ms)
+  corpus__penlight_mix               total   1.0%  (rec  0.3%, pipeline  0.7%; run    1536.3 Mtick, cpu    512.6 ms)
+  corpus__serpent_ser                total   1.0%  (rec  0.4%, pipeline  0.6%; run     863.2 Mtick, cpu    434.6 ms)
+  corpus__sha2_base64                total   2.8%  (rec  1.2%, pipeline  1.7%; run     142.9 Mtick, cpu     73.9 ms)
+  corpus__template_etlua             total   1.4%  (rec  0.7%, pipeline  0.7%; run     697.3 Mtick, cpu    349.7 ms)
+  corpus__testrunner_luaunit         total   1.6%  (rec  0.8%, pipeline  0.9%; run     749.1 Mtick, cpu    283.1 ms)
+  jit-trace__alloc_ctor              total   0.5%  (rec  0.1%, pipeline  0.3%; run      46.4 Mtick, cpu     24.1 ms)
+  jit-trace__array_rec               total   0.0%  (rec  0.0%, pipeline  0.0%; run     718.2 Mtick, cpu    361.0 ms)
+  jit-trace__dot                     total   0.1%  (rec  0.0%, pipeline  0.0%; run     619.4 Mtick, cpu    276.1 ms)
+  jit-trace__field_global            total   0.4%  (rec  0.3%, pipeline  0.2%; run     218.9 Mtick, cpu    111.1 ms)
+  jit-trace__field_method            total   0.5%  (rec  0.2%, pipeline  0.2%; run     192.8 Mtick, cpu     98.0 ms)
+  jit-trace__field_rw                total   0.2%  (rec  0.1%, pipeline  0.1%; run     401.8 Mtick, cpu    193.5 ms)
+  jit-trace__float_loop              total   0.1%  (rec  0.0%, pipeline  0.0%; run    1121.5 Mtick, cpu    562.7 ms)
+  jit-trace__float_poly              total   0.1%  (rec  0.0%, pipeline  0.0%; run     730.6 Mtick, cpu    363.0 ms)
+  jit-trace__inline_2                total   0.5%  (rec  0.3%, pipeline  0.2%; run     120.6 Mtick, cpu     62.0 ms)
+  jit-trace__inline_leaf             total   0.4%  (rec  0.2%, pipeline  0.2%; run     151.9 Mtick, cpu     76.1 ms)
+  jit-trace__int_rec2                total   0.1%  (rec  0.0%, pipeline  0.1%; run     287.6 Mtick, cpu    145.6 ms)
+  jit-trace__int_sum                 total   0.2%  (rec  0.1%, pipeline  0.1%; run     379.7 Mtick, cpu    178.2 ms)
+  jit-trace__licm_expr               total   0.2%  (rec  0.1%, pipeline  0.2%; run     203.2 Mtick, cpu    103.2 ms)
+  jit-trace__multret                 total   1.4%  (rec  0.8%, pipeline  0.6%; run      60.5 Mtick, cpu     32.6 ms)
+  jit-trace__oop_inherit             total   2.4%  (rec  0.7%, pipeline  1.7%; run      19.3 Mtick, cpu     12.0 ms)
+  jit-trace__oop_override            total   1.6%  (rec  0.4%, pipeline  1.2%; run      38.0 Mtick, cpu     20.6 ms)
+  jit-trace__rec_loop                total   6.6%  (rec  3.1%, pipeline  3.5%; run      34.7 Mtick, cpu     16.7 ms)
+  jit-trace__short_inner             total   0.2%  (rec  0.1%, pipeline  0.1%; run     445.8 Mtick, cpu    224.6 ms)
+  jit-trace__sink_tuple              total   6.0%  (rec  1.8%, pipeline  4.1%; run       5.1 Mtick, cpu      4.5 ms)
+  jit-trace__sink_vec                total   5.3%  (rec  2.3%, pipeline  3.1%; run       5.9 Mtick, cpu      4.6 ms)
+  jit-trace__str_concat              total   0.1%  (rec  0.1%, pipeline  0.1%; run     263.7 Mtick, cpu    102.6 ms)
+  jit-trace__tail_loop               total   1.6%  (rec  1.2%, pipeline  0.5%; run      92.7 Mtick, cpu     45.5 ms)
+  jit-trace__tfor_loops              total   0.5%  (rec  0.1%, pipeline  0.4%; run      92.6 Mtick, cpu     48.0 ms)
+  jit-trace__type_entry              total   0.1%  (rec  0.1%, pipeline  0.1%; run     636.1 Mtick, cpu    252.0 ms)
+  jit-trace__type_entry_stable       total   0.2%  (rec  0.1%, pipeline  0.1%; run     469.2 Mtick, cpu    236.3 ms)
+  jit-trace__type_late               total   0.1%  (rec  0.0%, pipeline  0.1%; run     673.2 Mtick, cpu    338.5 ms)
+  jit-trace__type_late_stable        total   0.0%  (rec  0.0%, pipeline  0.0%; run     754.6 Mtick, cpu    325.6 ms)
+  jit-trace__upval_acc               total   0.1%  (rec  0.0%, pipeline  0.1%; run     358.0 Mtick, cpu    180.8 ms)
+  jit-trace__upval_inv               total   0.0%  (rec  0.0%, pipeline  0.0%; run     933.4 Mtick, cpu    449.4 ms)
+  lib__assert_ok                     total   6.1%  (rec  1.2%, pipeline  4.9%; run       6.7 Mtick, cpu      4.9 ms)
+  lib__byte                          total   2.4%  (rec  0.5%, pipeline  1.9%; run      14.1 Mtick, cpu      8.6 ms)
+  lib__byte_multi                    total   4.3%  (rec  1.0%, pipeline  3.3%; run       8.5 Mtick, cpu      5.8 ms)
+  lib__char                          total   0.5%  (rec  0.1%, pipeline  0.4%; run      53.4 Mtick, cpu     28.3 ms)
+  lib__co_wrap                       total   0.2%  (rec  0.1%, pipeline  0.1%; run      91.9 Mtick, cpu     47.7 ms)
+  lib__co_yield                      total   0.3%  (rec  0.1%, pipeline  0.2%; run      53.5 Mtick, cpu     28.3 ms)
+  lib__concat_op                     total   0.5%  (rec  0.1%, pipeline  0.4%; run      54.2 Mtick, cpu     28.8 ms)
+  lib__concat_op_str                 total   0.5%  (rec  0.1%, pipeline  0.4%; run      59.5 Mtick, cpu     31.4 ms)
+  lib__error_tbl                     total   0.1%  (rec  0.0%, pipeline  0.1%; run     114.2 Mtick, cpu     58.9 ms)
+  lib__find_cap                      total   0.0%  (rec  0.0%, pipeline  0.0%; run     104.1 Mtick, cpu     53.8 ms)
+  lib__find_pat                      total   0.5%  (rec  0.1%, pipeline  0.4%; run      73.3 Mtick, cpu     38.3 ms)
+  lib__find_plain                    total   0.9%  (rec  0.2%, pipeline  0.7%; run      39.4 Mtick, cpu     21.3 ms)
+  lib__fmt_d                         total   0.8%  (rec  0.2%, pipeline  0.7%; run      40.7 Mtick, cpu     22.7 ms)
+  lib__fmt_f                         total   0.1%  (rec  0.1%, pipeline  0.0%; run      25.1 Mtick, cpu     14.2 ms)
+  lib__fmt_g                         total   0.1%  (rec  0.1%, pipeline  0.0%; run      29.6 Mtick, cpu     16.7 ms)
+  lib__fmt_mixed                     total   0.2%  (rec  0.2%, pipeline  0.0%; run      25.8 Mtick, cpu     14.7 ms)
+  lib__fmt_q                         total   0.0%  (rec  0.0%, pipeline  0.0%; run      82.4 Mtick, cpu     31.0 ms)
+  lib__fmt_s                         total  21.2%  (rec  4.6%, pipeline 16.7%; run       1.7 Mtick, cpu      2.4 ms)
+  lib__fmt_x_pad                     total   1.6%  (rec  0.3%, pipeline  1.2%; run      22.5 Mtick, cpu     12.7 ms)
+  lib__getmt                         total  15.3%  (rec  2.9%, pipeline 12.4%; run       2.7 Mtick, cpu      3.0 ms)
+  lib__gmatch_words                  total   1.1%  (rec  0.3%, pipeline  0.7%; run      39.5 Mtick, cpu     21.5 ms)
+  lib__gsub_fn                       total   0.1%  (rec  0.0%, pipeline  0.1%; run     106.0 Mtick, cpu     37.4 ms)
+  lib__gsub_str                      total   0.0%  (rec  0.0%, pipeline  0.0%; run      65.6 Mtick, cpu     34.4 ms)
+  lib__gsub_tbl                      total   0.1%  (rec  0.1%, pipeline  0.0%; run      68.7 Mtick, cpu     36.2 ms)
+  lib__it_ipairs                     total   0.4%  (rec  0.1%, pipeline  0.3%; run     109.5 Mtick, cpu     45.4 ms)
+  lib__it_next                       total   2.8%  (rec  0.6%, pipeline  2.2%; run      15.9 Mtick, cpu      9.7 ms)
+  lib__it_next_empty                 total   2.1%  (rec  0.4%, pipeline  1.7%; run      16.8 Mtick, cpu     10.1 ms)
+  lib__it_pairs                      total   1.3%  (rec  0.3%, pipeline  1.0%; run      36.5 Mtick, cpu     19.7 ms)
+  lib__it_pairs_hash                 total   0.6%  (rec  0.1%, pipeline  0.4%; run      84.5 Mtick, cpu     22.6 ms)
+  lib__len_op                        total   2.1%  (rec  0.4%, pipeline  1.7%; run      17.9 Mtick, cpu     10.6 ms)
+  lib__len_tbl                       total   0.5%  (rec  0.1%, pipeline  0.4%; run      59.2 Mtick, cpu     31.3 ms)
+  lib__load_small                    total   0.0%  (rec  0.0%, pipeline  0.0%; run     127.9 Mtick, cpu     54.5 ms)
+  lib__lower                         total   1.3%  (rec  0.4%, pipeline  1.0%; run      22.5 Mtick, cpu     12.9 ms)
+  lib__m_abs                         total   0.4%  (rec  0.1%, pipeline  0.3%; run      75.7 Mtick, cpu     39.7 ms)
+  lib__m_floor                       total   0.3%  (rec  0.1%, pipeline  0.2%; run     111.1 Mtick, cpu     48.6 ms)
+  lib__m_fmod                        total   0.0%  (rec  0.0%, pipeline  0.0%; run      90.4 Mtick, cpu     46.8 ms)
+  lib__m_max                         total   0.4%  (rec  0.1%, pipeline  0.3%; run      78.2 Mtick, cpu     40.7 ms)
+  lib__m_min                         total   0.3%  (rec  0.1%, pipeline  0.3%; run      82.1 Mtick, cpu     30.8 ms)
+  lib__m_pow_op                      total   0.2%  (rec  0.1%, pipeline  0.2%; run     109.9 Mtick, cpu     56.6 ms)
+  lib__m_random                      total   0.8%  (rec  0.1%, pipeline  0.6%; run      43.6 Mtick, cpu     17.5 ms)
+  lib__m_random_f                    total   1.4%  (rec  0.3%, pipeline  1.1%; run      21.3 Mtick, cpu     12.2 ms)
+  lib__m_sin                         total   0.3%  (rec  0.1%, pipeline  0.2%; run     109.4 Mtick, cpu     56.3 ms)
+  lib__m_sqrt                        total   0.2%  (rec  0.1%, pipeline  0.2%; run     137.2 Mtick, cpu     61.1 ms)
+  lib__m_tointeger                   total   0.4%  (rec  0.1%, pipeline  0.3%; run      78.5 Mtick, cpu     41.2 ms)
+  lib__m_type                        total   3.8%  (rec  0.9%, pipeline  2.9%; run      13.1 Mtick, cpu      8.1 ms)
+  lib__m_ult                         total   0.0%  (rec  0.0%, pipeline  0.0%; run     175.9 Mtick, cpu     57.1 ms)
+  lib__match                         total   2.5%  (rec  0.5%, pipeline  2.0%; run      17.4 Mtick, cpu     10.5 ms)
+  lib__os_clock                      total   0.0%  (rec  0.0%, pipeline  0.0%; run     250.1 Mtick, cpu    126.8 ms)
+  lib__pcall_err                     total   0.3%  (rec  0.1%, pipeline  0.2%; run      60.8 Mtick, cpu     31.7 ms)
+  lib__pcall_ok                      total   2.9%  (rec  0.6%, pipeline  2.3%; run      10.9 Mtick, cpu      7.5 ms)
+  lib__rawget_set                    total   7.0%  (rec  1.3%, pipeline  5.7%; run       5.9 Mtick, cpu      4.5 ms)
+  lib__rep                           total   1.9%  (rec  0.5%, pipeline  1.5%; run      44.1 Mtick, cpu     23.7 ms)
+  lib__rep_sep                       total   1.4%  (rec  0.4%, pipeline  1.0%; run      62.6 Mtick, cpu     20.2 ms)
+  lib__reverse                       total   0.8%  (rec  0.2%, pipeline  0.6%; run      38.5 Mtick, cpu     20.9 ms)
+  lib__sel_count                     total   0.2%  (rec  0.1%, pipeline  0.2%; run     134.1 Mtick, cpu     34.2 ms)
+  lib__sel_loop                      total   0.5%  (rec  0.1%, pipeline  0.4%; run      57.2 Mtick, cpu     30.3 ms)
+  lib__sel_n                         total   0.4%  (rec  0.1%, pipeline  0.3%; run     101.6 Mtick, cpu     53.6 ms)
+  lib__setmt                         total   1.3%  (rec  0.2%, pipeline  1.0%; run      35.0 Mtick, cpu     19.4 ms)
+  lib__str_eq                        total   1.1%  (rec  0.2%, pipeline  0.9%; run      35.9 Mtick, cpu     19.5 ms)
+  lib__str_eq_dyn                    total   0.9%  (rec  0.2%, pipeline  0.7%; run      41.8 Mtick, cpu     16.5 ms)
+  lib__str_eq_long                   total   4.5%  (rec  1.0%, pipeline  3.5%; run       9.4 Mtick, cpu      6.4 ms)
+  lib__str_idx_concat_key            total   0.3%  (rec  0.1%, pipeline  0.2%; run      74.4 Mtick, cpu     38.8 ms)
+  lib__str_lt                        total   0.6%  (rec  0.1%, pipeline  0.4%; run      67.0 Mtick, cpu     18.5 ms)
+  lib__str_lt_short                  total   1.8%  (rec  0.3%, pipeline  1.4%; run      21.4 Mtick, cpu     12.5 ms)
+  lib__str_method_len                total   3.5%  (rec  0.7%, pipeline  2.7%; run      11.4 Mtick, cpu      7.4 ms)
+  lib__string_key_const              total   0.5%  (rec  0.1%, pipeline  0.4%; run      73.2 Mtick, cpu     38.0 ms)
+  lib__string_key_dyn                total   0.4%  (rec  0.1%, pipeline  0.3%; run      87.8 Mtick, cpu     45.7 ms)
+  lib__sub                           total   0.9%  (rec  0.2%, pipeline  0.7%; run      43.6 Mtick, cpu     23.4 ms)
+  lib__sub_1char                     total   0.8%  (rec  0.2%, pipeline  0.7%; run      56.3 Mtick, cpu     20.8 ms)
+  lib__tconcat                       total   0.1%  (rec  0.1%, pipeline  0.0%; run      50.5 Mtick, cpu     27.0 ms)
+  lib__tconcat_num                   total   0.0%  (rec  0.0%, pipeline  0.0%; run     107.5 Mtick, cpu     30.7 ms)
+  lib__tfront_1k                     total   0.1%  (rec  0.1%, pipeline  0.0%; run      32.3 Mtick, cpu     18.5 ms)
+  lib__tinsert_append                total   0.9%  (rec  0.2%, pipeline  0.7%; run      53.2 Mtick, cpu     28.5 ms)
+  lib__tinsert_front                 total   0.0%  (rec  0.0%, pipeline  0.0%; run      94.9 Mtick, cpu     46.9 ms)
+  lib__tinsert_idx                   total   0.7%  (rec  0.2%, pipeline  0.5%; run      78.1 Mtick, cpu     40.7 ms)
+  lib__tmove                         total   0.8%  (rec  0.2%, pipeline  0.6%; run      49.4 Mtick, cpu     16.8 ms)
+  lib__tmove_1k                      total   0.1%  (rec  0.1%, pipeline  0.0%; run      37.1 Mtick, cpu     20.1 ms)
+  lib__tonumber_bad                  total   0.3%  (rec  0.1%, pipeline  0.3%; run     111.4 Mtick, cpu     34.7 ms)
+  lib__tonumber_base                 total   0.0%  (rec  0.0%, pipeline  0.0%; run     112.2 Mtick, cpu     57.7 ms)
+  lib__tonumber_flt                  total   0.3%  (rec  0.1%, pipeline  0.3%; run     131.0 Mtick, cpu     42.5 ms)
+  lib__tonumber_int                  total   2.1%  (rec  0.4%, pipeline  1.7%; run      17.8 Mtick, cpu     10.5 ms)
+  lib__tonumber_num                  total   0.5%  (rec  0.1%, pipeline  0.4%; run      59.8 Mtick, cpu     31.5 ms)
+  lib__tostring_flt                  total   1.0%  (rec  0.3%, pipeline  0.8%; run      34.8 Mtick, cpu     19.0 ms)
+  lib__tostring_int                  total   0.7%  (rec  0.2%, pipeline  0.5%; run      45.9 Mtick, cpu     24.5 ms)
+  lib__tostring_tbl                  total   0.1%  (rec  0.1%, pipeline  0.0%; run      45.6 Mtick, cpu     23.0 ms)
+  lib__tpack                         total   1.9%  (rec  0.4%, pipeline  1.5%; run      57.2 Mtick, cpu     30.2 ms)
+  lib__tremove_front                 total   0.9%  (rec  0.2%, pipeline  0.7%; run      66.6 Mtick, cpu     20.5 ms)
+  lib__tremove_pop                   total   0.6%  (rec  0.2%, pipeline  0.4%; run      54.7 Mtick, cpu     29.0 ms)
+  lib__tsort_cmp                     total   0.5%  (rec  0.2%, pipeline  0.4%; run     154.7 Mtick, cpu     57.6 ms)
+  lib__tsort_int                     total   0.9%  (rec  0.2%, pipeline  0.7%; run     107.8 Mtick, cpu     55.5 ms)
+  lib__tsort_str                     total   0.1%  (rec  0.1%, pipeline  0.0%; run      71.4 Mtick, cpu     42.9 ms)
+  lib__tunpack                       total   1.4%  (rec  0.3%, pipeline  1.1%; run      31.5 Mtick, cpu     17.5 ms)
+  lib__type_call                     total   1.4%  (rec  0.3%, pipeline  1.1%; run      29.0 Mtick, cpu     16.1 ms)
+  lib__upper                         total   1.2%  (rec  0.3%, pipeline  0.8%; run      36.8 Mtick, cpu     20.0 ms)
+  lib__utf8_len                      total   0.0%  (rec  0.0%, pipeline  0.0%; run     127.1 Mtick, cpu     55.1 ms)
+  programs__binary_trees             total   0.6%  (rec  0.2%, pipeline  0.4%; run     359.9 Mtick, cpu    181.4 ms)
+  programs__closures                 total   0.5%  (rec  0.1%, pipeline  0.3%; run     208.1 Mtick, cpu     67.3 ms)
+  programs__coroutines               total   0.1%  (rec  0.0%, pipeline  0.1%; run     525.8 Mtick, cpu    216.3 ms)
+  programs__fannkuch                 total   0.4%  (rec  0.1%, pipeline  0.3%; run     392.5 Mtick, cpu    198.0 ms)
+  programs__fasta                    total   0.1%  (rec  0.0%, pipeline  0.1%; run     497.6 Mtick, cpu    250.5 ms)
+  programs__fib                      total   0.3%  (rec  0.1%, pipeline  0.2%; run     229.9 Mtick, cpu    110.2 ms)
+  programs__gc_churn                 total   0.0%  (rec  0.0%, pipeline  0.0%; run    1036.6 Mtick, cpu    520.3 ms)
+  programs__heapsort                 total   0.3%  (rec  0.1%, pipeline  0.2%; run     938.0 Mtick, cpu    307.1 ms)
+  programs__json                     total   0.4%  (rec  0.2%, pipeline  0.2%; run     676.1 Mtick, cpu    340.6 ms)
+  programs__knucleotide              total   0.2%  (rec  0.1%, pipeline  0.2%; run     494.1 Mtick, cpu    161.0 ms)
+  programs__load_big                 total   0.0%  (rec  0.0%, pipeline  0.0%; run     318.6 Mtick, cpu    161.0 ms)
+  programs__loops_arith              total   0.5%  (rec  0.1%, pipeline  0.4%; run     165.0 Mtick, cpu     82.6 ms)
+  programs__mandelbrot               total   0.2%  (rec  0.1%, pipeline  0.2%; run     213.4 Mtick, cpu    108.6 ms)
+  programs__matmul                   total   1.5%  (rec  0.3%, pipeline  1.2%; run     131.4 Mtick, cpu     67.9 ms)
+  programs__metamethods              total   0.8%  (rec  0.2%, pipeline  0.6%; run      93.0 Mtick, cpu     47.7 ms)
+  programs__nbody                    total   2.3%  (rec  0.5%, pipeline  1.8%; run      85.5 Mtick, cpu     44.5 ms)
+  programs__oop_methods              total   2.1%  (rec  0.6%, pipeline  1.6%; run      50.0 Mtick, cpu     26.6 ms)
+  programs__pcall_error              total   0.1%  (rec  0.0%, pipeline  0.1%; run     641.6 Mtick, cpu    322.6 ms)
+  programs__queens                   total   0.3%  (rec  0.1%, pipeline  0.3%; run     719.9 Mtick, cpu    361.8 ms)
+  programs__sieve                    total   0.6%  (rec  0.2%, pipeline  0.5%; run     260.2 Mtick, cpu    132.0 ms)
+  programs__spectral_norm            total   1.9%  (rec  0.3%, pipeline  1.5%; run      73.7 Mtick, cpu     38.5 ms)
+  programs__string_ops               total   0.1%  (rec  0.0%, pipeline  0.1%; run     531.3 Mtick, cpu    267.5 ms)
+  programs__table_array              total   0.9%  (rec  0.2%, pipeline  0.7%; run     174.7 Mtick, cpu     75.1 ms)
+  programs__table_hash               total   0.3%  (rec  0.1%, pipeline  0.2%; run     595.4 Mtick, cpu    148.0 ms)
+  programs__varargs                  total   0.1%  (rec  0.0%, pipeline  0.0%; run     435.8 Mtick, cpu    219.8 ms)
+  real__game_loop                    total  15.4%  (rec  4.9%, pipeline 10.5%; run      25.2 Mtick, cpu      8.9 ms)
+  real__json_roundtrip               total   2.3%  (rec  0.8%, pipeline  1.5%; run     198.6 Mtick, cpu    101.1 ms)
+  real__lua_interp                   total  13.5%  (rec  5.0%, pipeline  8.5%; run      34.9 Mtick, cpu     19.3 ms)
+  real__template_engine              total   0.2%  (rec  0.1%, pipeline  0.1%; run     350.2 Mtick, cpu    138.4 ms)
+  real__wordfreq                     total   3.7%  (rec  1.2%, pipeline  2.6%; run      39.0 Mtick, cpu     21.5 ms)
+
+== all programs (223 files, 6745 installed traces, unit cycles)
+share of the pipeline: front 11.7%, res_env 1.7%, ra 27.9%, exits_ph 2.3%, asm 20.5%, x86 2.2%, hash 0.1%, install 24.4%, other (in the pipeline, outside the timed phases) 9.1%
+recorder total 327001531  pipeline total 639510800  (per installed trace: rec 32633, pipeline 94813)
+
+-- all traces (6745 installed; mean ir 55, snapents 84, exits 15.2, pipeline 94813)
+  pipeline ~ 47274(+-1002) + 865.3(+-11.3)*ir   (R2 0.464, n 6745)
+  pipeline ~ 54432(+-1079) + 590.4(+-20.3)*ir + 94.9(+-5.9)*snapents   (R2 0.484, n 6745)
+  pipeline ~ 50218(+-1110) + 292.6(+-29.8)*ir + 33.1(+-7.4)*snapents + 1694.5(+-125.6)*exits   (R2 0.497, n 6745)
+  front     ~      4000(+-501) +  -125.1(+-13.5)*ir +    28.0(+-3.3)*snapents +   764.8(+-56.8)*exits  (R2 0.21, mean 11092)
+  res_env   ~      1525(+-42) +    -5.6(+-1.1)*ir +    -1.1(+-0.3)*snapents +    34.2(+-4.8)*exits  (R2 0.01, mean 1647)
+  ra        ~     10435(+-265) +   315.2(+-7.1)*ir +    -6.2(+-1.8)*snapents +   -51.3(+-30.0)*exits  (R2 0.63, mean 26449)
+  exits_ph  ~      1115(+-23) +     5.1(+-0.6)*ir +    -0.2(+-0.2)*snapents +    49.7(+-2.6)*exits  (R2 0.53, mean 2136)
+  asm       ~     12686(+-344) +    -8.4(+-9.2)*ir +     8.6(+-2.3)*snapents +   430.1(+-38.9)*exits  (R2 0.22, mean 19477)
+  x86       ~       848(+-26) +    16.7(+-0.7)*ir +    -0.0(+-0.2)*snapents +    23.3(+-3.0)*exits  (R2 0.54, mean 2116)
+  hash      ~        11(+-10) +    -1.9(+-0.3)*ir +    -0.5(+-0.1)*snapents +    15.3(+-1.1)*exits  (R2 0.04, mean 97)
+  install   ~     14249(+-136) +   101.4(+-3.7)*ir +     1.4(+-0.9)*snapents +   213.1(+-15.4)*exits  (R2 0.70, mean 23175)
+  pipeline  ~     50218(+-1110) +   292.6(+-29.8)*ir +    33.1(+-7.4)*snapents +  1694.5(+-125.6)*exits  (R2 0.50, mean 94813)
+  log-log slope of cost vs ir_final (1.0 = linear): front 0.56, ra 0.70, asm 0.40, x86 0.49, install 0.35, pipeline 0.49
+  cost per IR instruction by trace size (all; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24  2565      14   3694.6    216.6    837.7    833.4   1112.4    38.0   20.9
+      25-49  1758      35   2344.4    283.3    585.5    522.7    572.0    26.1   22.7
+      50-99  1497      70   1591.4    198.8    482.2    317.3    367.7    22.2   26.2
+    100-199   717     136   1256.5    149.0    412.4    245.6    281.2    10.6   19.2
+    200-399   166     267   1094.9    205.8    325.2    183.4    230.6     2.5    7.6
+    400-799    39     576    906.6    199.2    259.5    140.5    175.8     0.6    3.2
+       800+     3     951    685.9    140.4    227.0     94.9    148.5     0.0    0.3
+
+-- root traces (1191 installed; mean ir 62, snapents 127, exits 21.9, pipeline 176523)
+  pipeline ~ 92998(+-3367) + 1337.6(+-34.1)*ir   (R2 0.564, n 1191)
+  pipeline ~ 89309(+-3876) + 1447.5(+-66.7)*ir + -25.1(+-13.1)*snapents   (R2 0.566, n 1191)
+  pipeline ~ 91036(+-4107) + 1561.1(+-111.7)*ir + -15.8(+-15.0)*snapents + -456.2(+-359.5)*exits   (R2 0.566, n 1191)
+  front     ~     16201(+-2432) +   780.3(+-66.1)*ir +     3.0(+-8.9)*snapents + -1009.8(+-212.9)*exits  (R2 0.31, mean 43192)
+  res_env   ~      4124(+-196) +    22.4(+-5.3)*ir +     0.5(+-0.7)*snapents +   -73.0(+-17.1)*exits  (R2 0.02, mean 3981)
+  ra        ~     13334(+-546) +   182.8(+-14.9)*ir +    -3.6(+-2.0)*snapents +   281.9(+-47.8)*exits  (R2 0.74, mean 30471)
+  exits_ph  ~      1728(+-70) +     7.7(+-1.9)*ir +    -0.9(+-0.3)*snapents +    56.4(+-6.1)*exits  (R2 0.58, mean 3334)
+  asm       ~     26849(+-1138) +   309.5(+-30.9)*ir +    -5.7(+-4.2)*snapents +   -41.5(+-99.6)*exits  (R2 0.41, mean 44548)
+  x86       ~      1490(+-61) +     6.5(+-1.7)*ir +     0.1(+-0.2)*snapents +    49.4(+-5.4)*exits  (R2 0.66, mean 2995)
+  hash      ~       -35(+-59) +     2.9(+-1.6)*ir +    -1.4(+-0.2)*snapents +    20.0(+-5.1)*exits  (R2 0.08, mean 414)
+  install   ~     19838(+-437) +   106.4(+-11.9)*ir +    -2.2(+-1.6)*snapents +   282.1(+-38.3)*exits  (R2 0.71, mean 32386)
+  pipeline  ~     91036(+-4107) +  1561.1(+-111.7)*ir +   -15.8(+-15.0)*snapents +  -456.2(+-359.5)*exits  (R2 0.57, mean 176523)
+  log-log slope of cost vs ir_final (1.0 = linear): front 0.84, ra 0.64, asm 0.53, x86 0.46, install 0.34, pipeline 0.54
+  cost per IR instruction by trace size (root; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24   317      13   6215.4    606.5   1024.3   1761.5   1624.3    26.6   12.6
+      25-49   394      37   4040.2    958.3    627.7   1075.6    746.2    33.1   27.8
+      50-99   300      68   2957.7    798.5    521.7    743.5    496.5    25.2   28.7
+    100-199   124     140   2060.7    538.5    393.1    507.4    351.7    10.4   17.1
+    200-399    45     254   1791.2    580.6    329.8    369.9    286.7     3.8    9.7
+    400-799    10     549   1455.0    449.6    261.2    297.8    224.7     0.8    3.8
+       800+     1     981    885.4    280.4    200.3    190.9    144.3     0.1    0.4
+
+-- side traces (5554 installed; mean ir 53, snapents 75, exits 13.8, pipeline 77290)
+  pipeline ~ 39772(+-650) + 703.5(+-7.6)*ir   (R2 0.610, n 5554)
+  pipeline ~ 43676(+-713) + 535.8(+-15.3)*ir + 67.7(+-5.4)*snapents   (R2 0.621, n 5554)
+  pipeline ~ 44457(+-754) + 580.4(+-20.8)*ir + 82.9(+-7.2)*snapents + -312.2(+-98.9)*exits   (R2 0.621, n 5554)
+  front     ~      2373(+-113) +   -74.4(+-3.1)*ir +    41.8(+-1.1)*snapents +   195.5(+-14.8)*exits  (R2 0.63, mean 4208)
+  res_env   ~      1149(+-25) +     0.7(+-0.7)*ir +     0.3(+-0.2)*snapents +    -4.8(+-3.3)*exits  (R2 0.00, mean 1147)
+  ra        ~      9751(+-308) +   358.4(+-8.5)*ir +    -7.7(+-3.0)*snapents +  -196.8(+-40.4)*exits  (R2 0.62, mean 25587)
+  exits_ph  ~      1038(+-22) +    10.9(+-0.6)*ir +     1.0(+-0.2)*snapents +    13.8(+-2.9)*exits  (R2 0.52, mean 1879)
+  asm       ~     10568(+-252) +   104.5(+-7.0)*ir +    24.1(+-2.4)*snapents +  -278.6(+-33.0)*exits  (R2 0.21, mean 14101)
+  x86       ~       735(+-29) +    22.8(+-0.8)*ir +     0.3(+-0.3)*snapents +    -3.4(+-3.9)*exits  (R2 0.52, mean 1927)
+  hash      ~        28(+-1) +     0.0(+-0.0)*ir +     0.0(+-0.0)*snapents +    -0.1(+-0.1)*exits  (R2 0.00, mean 29)
+  install   ~     13448(+-120) +   151.7(+-3.3)*ir +     9.0(+-1.2)*snapents +   -73.6(+-15.8)*exits  (R2 0.75, mean 21199)
+  pipeline  ~     44457(+-754) +   580.4(+-20.8)*ir +    82.9(+-7.2)*snapents +  -312.2(+-98.9)*exits  (R2 0.62, mean 77290)
+  log-log slope of cost vs ir_final (1.0 = linear): front 0.43, ra 0.71, asm 0.34, x86 0.49, install 0.34, pipeline 0.45
+  cost per IR instruction by trace size (side; ir_final bins; cost/IR = sum(cost) / sum(ir)):
+        bin     n ir_mean  pipe/ir front/ir    ra/ir   asm/ir  inst/ir %traces  %cost
+       0-24  2248      14   3358.2    164.5    812.8    709.5   1044.1    40.5   24.9
+      25-49  1364      35   1827.8     77.6    572.7    354.2    519.0    24.6   20.2
+      50-99  1197      71   1263.1     54.7    472.7    214.9    336.8    21.6   25.0
+    100-199   593     136   1082.5     64.7    416.6    189.0    265.9    10.7   20.3
+    200-399   121     271    852.7     75.4    323.6    118.5    211.1     2.2    6.5
+    400-799    29     586    729.4    118.3    259.0     89.7    160.0     0.5    2.9
+       800+     2     936    581.4     67.1    241.0     44.6    150.6     0.0    0.3
+recorder (all, 13368 recordings) ~ 13831(+-297) + 482(+-5)*steps   (R2 0.439)
+recorder (root, 4270 recordings) ~ 19327(+-690) + 427(+-8)*steps   (R2 0.396)
+recorder (side, 9098 recordings) ~ 10773(+-288) + 551(+-6)*steps   (R2 0.489)
+minor faults: per installed pipeline mean 0.87, total 5855; per recording window mean 0.46

@@ -1,0 +1,10 @@
+program                             inst fail  abrt        rec   pipeline  rec%  phases (% of pipeline): front res_env ra exits_ph asm x86 hash install other
+lib__fmt_s                             2    0     0      70140     239000  22.7  31.4  3.6 20.2  1.6 28.3  1.6  0.1  2.5  10.7
+
+compile share of the run (TSC ticks: recorder + pipeline of installed/failed traces, over the run's ticks since start):
+  lib__fmt_s                         total  18.6%  (rec  4.2%, pipeline 14.4%; run       1.7 Mtick, cpu      2.4 ms)
+
+== all programs (1 files, 2 installed traces, unit cycles)
+share of the pipeline: front 31.4%, res_env 3.6%, ra 20.2%, exits_ph 1.6%, asm 28.3%, x86 1.6%, hash 0.1%, install 2.5%, other (in the pipeline, outside the timed phases) 10.7%
+recorder total 70140  pipeline total 239000  (per installed trace: rec 35070, pipeline 119500)
+minor faults: per installed pipeline mean 1.50, total 3; per recording window mean 1.50

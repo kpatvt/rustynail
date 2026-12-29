@@ -1,0 +1,228 @@
+program                                  sides rated | >50%: n sig sh+kids | >80%: n sig sh+kids | >95%: n sig sh+kids | worst poor traces tN(rate,share%)
+bench/apps/events.lua                        4     3 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t37(99%,0.0)
+bench/apps/expr_lang.lua                    66    21 |   6   1   5.8+ 3.8 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t39(54%,5.8) t80(73%,0.0) t81(71%,0.0)
+bench/apps/lru_cache.lua                    77    41 |  30   2  10.2+ 5.1 |  25   2  10.2+ 5.1 |  21   2  10.2+ 3.7 | t31(98%,6.0) t43(96%,4.2) t32(100%,0.0)
+bench/apps/markdown.lua                     12     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/apps/raytrace.lua                     44    19 |   7   4  13.3+ 0.0 |   4   3   9.4+ 0.0 |   4   3   9.4+ 0.0 | t13(100%,4.7) t32(53%,3.9) t28(100%,3.2)
+bench/awfy/bounce.lua                       23    19 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t9(93%,0.0)
+bench/awfy/cd.lua                          241   112 |  64   8   9.2+ 2.1 |  50   8   9.2+ 0.0 |  38   4   5.0+ 1.0 | t14(99%,2.0) t114(89%,1.4) t12(100%,1.1)
+bench/awfy/deltablue.lua                    49    20 |  14   0   0.0+ 0.0 |  11   0   0.0+ 0.0 |  10   0   0.0+ 0.0 | t267(98%,0.0) t186(99%,0.0) t319(54%,0.0)
+bench/awfy/havlak.lua                       73    43 |  22   3   5.5+ 1.8 |  15   3   5.5+ 1.8 |   7   1   1.1+ 1.4 | t197(91%,3.1) t142(82%,1.4) t140(96%,1.1)
+bench/awfy/json.lua                         53    34 |  23   2   3.5+ 0.0 |  17   1   2.6+ 0.0 |  12   1   2.6+ 0.0 | t216(99%,2.6) t14(67%,0.9) t51(75%,0.0)
+bench/awfy/list.lua                         24    17 |   7   1   2.8+ 2.7 |   5   1   2.8+ 2.7 |   1   0   0.0+ 0.0 | t53(94%,2.8) t47(91%,0.0) t61(93%,0.0)
+bench/awfy/mandelbrot.lua                    7     5 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/awfy/nbody.lua                         2     2 |   1   1   1.4+ 0.0 |   1   1   1.4+ 0.0 |   1   1   1.4+ 0.0 | t5(97%,1.4)
+bench/awfy/permute.lua                      13     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/awfy/queens.lua                       39    33 |  16   4  30.8+ 0.0 |  15   4  30.8+ 0.0 |  10   3  28.8+ 1.9 | t35(100%,16.0) t36(100%,11.9) t37(84%,1.9)
+bench/awfy/richards.lua                     29    21 |   4   2  13.4+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t10(50%,9.7) t2(76%,3.7) t19(65%,0.0)
+bench/awfy/sieve.lua                         7     7 |   2   0   0.0+ 0.0 |   2   0   0.0+ 0.0 |   2   0   0.0+ 0.0 | t13(99%,0.0) t12(99%,0.0)
+bench/awfy/storage.lua                       3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/awfy/towers.lua                       21     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/corpus2/dev/bignum_arith.lua          89    39 |  17   1   0.8+ 0.0 |  14   1   0.8+ 0.0 |  11   1   0.8+ 0.0 | t203(100%,0.5) t36(100%,0.2) t109(100%,0.0)
+bench/corpus2/dev/coro_generators.lua      180    77 |  66   0   2.3+ 0.2 |  60   0   2.3+ 0.1 |  57   0   2.3+ 0.1 | t47(100%,0.4) t49(100%,0.2) t48(100%,0.2)
+bench/corpus2/dev/csv_report.lua            40    25 |  15   1   2.7+ 0.0 |  15   1   2.7+ 0.0 |  15   1   2.7+ 0.0 | t10(100%,0.8) t87(100%,0.4) t83(100%,0.2)
+bench/corpus2/dev/diff_levenshtein.lua      67    45 |  14   2   7.5+ 7.1 |   9   1   2.1+ 0.0 |   6   0   0.0+ 0.0 | t47(77%,5.4) t56(80%,2.1) t9(59%,0.0)
+bench/corpus2/dev/ecs_world.lua            102    61 |  30   7   9.4+ 7.3 |  20   3   4.1+ 6.3 |  13   2   2.2+ 7.8 | t36(90%,1.7) t98(75%,1.5) t29(69%,1.2)
+bench/corpus2/dev/event_promise.lua          4     1 |   1   1   0.5+ 0.0 |   1   1   0.5+ 0.0 |   1   1   0.5+ 0.0 | t18(100%,0.5)
+bench/corpus2/dev/expr_compiler.lua        206   194 | 136   6  15.7+ 2.0 | 106   5  13.1+ 3.4 |  87   4  10.2+ 3.9 | t80(100%,1.5) t118(100%,1.1) t414(75%,0.9)
+bench/corpus2/dev/iter_pipeline.lua         49    16 |   7   0   0.0+ 0.0 |   6   0   0.0+ 0.0 |   5   0   0.0+ 0.0 | t144(97%,0.0) t151(97%,0.0) t104(85%,0.0)
+bench/corpus2/dev/lua_parser.lua           115    96 |  55   1   3.2+ 0.7 |  46   0   1.2+ 1.9 |  40   0   0.8+ 0.0 | t520(66%,1.6) t258(100%,0.4) t256(78%,0.4)
+bench/corpus2/dev/memo_cache.lua           183    73 |  47   6   5.6+ 0.9 |  35   5   3.9+ 1.9 |  27   2   1.4+ 2.1 | t52(81%,1.0) t55(79%,0.9) t59(93%,0.7)
+bench/corpus2/dev/oop_mixins.lua           102    88 |  58   6   8.8+ 5.6 |  47   5   7.3+ 4.8 |  35   3   5.1+ 2.5 | t157(98%,0.9) t346(93%,0.9) t64(66%,0.8)
+bench/corpus2/dev/particles_physics.lua     97    44 |  19   3   4.8+ 0.7 |  13   1   3.4+ 0.3 |   8   1   2.5+ 0.3 | t231(99%,1.9) t254(61%,0.7) t96(54%,0.7)
+bench/corpus2/dev/real_dis_arm.lua         124    96 |  65   0   2.2+ 0.3 |  55   0   1.6+ 0.3 |  54   0   1.3+ 0.5 | t111(54%,0.2) t40(90%,0.2) t67(98%,0.2)
+bench/corpus2/dev/real_dis_x86.lua         117    79 |  56   1   2.5+ 0.7 |  44   1   2.4+ 0.3 |  29   1   2.0+ 0.3 | t4(100%,0.8) t23(99%,0.3) t32(87%,0.1)
+bench/corpus2/dev/regex_nfa.lua             45    22 |  13   2   8.5+13.9 |   9   2   8.5+13.9 |   8   2   8.5+13.9 | t196(100%,4.8) t183(100%,3.2) t182(100%,0.4)
+bench/corpus2/dev/template_gsub.lua          3     3 |   3   0   0.0+ 0.0 |   3   0   0.0+ 0.0 |   3   0   0.0+ 0.0 | t185(100%,0.0) t189(100%,0.0) t194(99%,0.0)
+bench/corpus2/dev/text_adventure.lua        66    38 |  34   1   3.6+ 0.1 |  28   0   2.8+ 0.9 |  25   0   2.4+ 0.2 | t99(68%,0.8) t33(100%,0.3) t35(100%,0.3)
+bench/corpus2/dev/varargs_util.lua           8     8 |   4   0   0.5+ 0.0 |   4   0   0.5+ 0.0 |   4   0   0.5+ 0.0 | t5(100%,0.3) t48(100%,0.1) t39(100%,0.0)
+bench/corpus2/dev/wordfreq_wrap.lua         24    15 |   1   1   0.9+ 0.0 |   1   1   0.9+ 0.0 |   1   1   0.9+ 0.0 | t120(100%,0.9)
+bench/corpus2/heldout/bigint_rsa.lua        69    32 |  17   2   6.6+ 0.3 |   8   2   6.6+ 0.0 |   7   2   6.6+ 0.0 | t3(100%,5.3) t83(100%,0.5) t44(96%,0.4)
+bench/corpus2/heldout/dijkstra_routes.lua   138    91 |  49  10  16.5+ 2.3 |  40   5  11.2+ 1.7 |  31   2   5.8+ 2.2 | t76(80%,3.2) t140(97%,2.5) t145(54%,1.4)
+bench/corpus2/heldout/forth_vm.lua          47    44 |  26   3   9.2+ 9.2 |  19   1   1.2+ 0.0 |   7   0   0.4+ 0.1 | t40(52%,5.8) t42(51%,2.1) t49(83%,0.8)
+bench/corpus2/heldout/log_analyzer.lua      13     6 |   2   0   0.1+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t75(57%,0.1) t78(99%,0.0)
+bench/corpus2/heldout/markov_text.lua        8     6 |   2   1   0.7+ 0.8 |   1   1   0.7+ 0.8 |   0   0   0.0+ 0.0 | t11(80%,0.7) t16(50%,0.0)
+bench/corpus2/heldout/prototype_objects.lua   162    94 |  48   5   6.2+ 1.1 |  24   3   3.8+ 2.3 |  12   0   0.1+ 0.5 | t316(80%,1.6) t318(74%,1.2) t320(93%,0.9)
+bench/corpus2/heldout/real_dis_mips.lua     50    30 |  22   0   1.7+ 0.0 |  21   0   1.7+ 0.0 |  17   0   1.7+ 0.0 | t6(100%,0.4) t3(100%,0.4) t129(100%,0.4)
+bench/corpus2/heldout/real_dis_ppc.lua      50    46 |  38   1   1.8+ 0.0 |  36   1   1.8+ 0.0 |  33   1   1.8+ 0.0 | t7(100%,0.6) t43(99%,0.4) t4(100%,0.2)
+bench/corpus2/heldout/roguelike_turns.lua   266   125 |  85  16  14.6+ 0.0 |  73  14  13.4+ 0.0 |  55  14  13.4+ 0.0 | t65(100%,3.5) t238(100%,1.7) t223(96%,1.2)
+bench/corpus2/heldout/scheme_interp.lua    119    81 |  71   3   2.8+ 0.0 |  69   3   2.8+ 0.0 |  66   3   2.8+ 0.0 | t8(100%,0.9) t9(100%,0.7) t47(100%,0.6)
+bench/corpus2/heldout/stream_closures.lua   158    85 |  42  10  15.2+ 0.0 |  23   7  13.4+ 0.0 |  10   4  11.6+ 0.5 | t111(99%,4.9) t98(99%,4.7) t77(99%,1.3)
+bench/corpus2/heldout/sudoku_solver.lua    150    89 |  26   4   6.3+ 3.6 |  18   1   3.2+ 3.4 |  17   0   0.0+ 0.3 | t115(94%,3.2) t191(55%,1.6) t187(58%,0.9)
+bench/corpus2/heldout/vending_fsm.lua       69    63 |  21   6  16.0+ 2.6 |  11   1   3.1+ 1.7 |   8   1   2.6+ 1.1 | t5(66%,5.3) t55(69%,2.2) t7(71%,2.0)
+bench/corpus/astar_jumper.lua              231   166 |  98   7  14.5+ 6.8 |  77   7  13.3+ 7.1 |  69   7  12.9+ 7.3 | t184(99%,2.0) t212(97%,1.5) t176(100%,1.3)
+bench/corpus/classic_vector.lua             15    13 |   4   3   7.1+ 1.6 |   2   1   1.5+ 0.0 |   0   0   0.0+ 0.0 | t25(50%,4.0) t24(50%,1.6) t22(82%,1.5)
+bench/corpus/class_middleclass.lua          59    36 |   5   3  15.1+ 7.6 |   2   1   4.8+ 3.0 |   0   0   0.0+ 0.0 | t2(55%,9.2) t39(93%,4.8) t41(63%,1.1)
+bench/corpus/containers_lru_heap.lua       126    81 |  39   4   4.4+ 1.5 |  32   3   3.8+ 1.1 |  23   2   2.7+ 0.0 | t302(100%,1.9) t9(81%,1.2) t166(97%,0.8)
+bench/corpus/coro_scheduler.lua             42    23 |  13   0   0.2+ 0.0 |   6   0   0.2+ 0.0 |   2   0   0.0+ 0.0 | t167(84%,0.2) t187(87%,0.0) t214(85%,0.0)
+bench/corpus/csv_ini_yaml.lua               25    12 |   4   1   1.4+ 0.0 |   3   0   0.2+ 0.0 |   3   0   0.2+ 0.0 | t3(79%,1.2) t8(100%,0.2) t87(100%,0.0)
+bench/corpus/inspect_lua.lua               137    80 |  50   2   5.7+ 0.4 |  35   1   3.8+ 2.2 |  20   0   1.9+ 0.2 | t78(65%,1.7) t49(89%,0.8) t171(100%,0.4)
+bench/corpus/json_rxi.lua                   16    12 |  10   2   1.9+ 0.0 |   9   1   0.9+ 0.0 |   9   1   0.9+ 0.0 | t60(73%,1.0) t88(100%,0.5) t54(100%,0.2)
+bench/corpus/lua_lexer.lua                  58    53 |  21  10   8.3+ 6.0 |  17   8   5.8+ 7.9 |  15   7   4.5+ 5.1 | t22(56%,1.9) t17(94%,1.3) t88(100%,0.7)
+bench/corpus/markdown_conv.lua              26    22 |  16   0   1.0+ 0.3 |  14   0   1.0+ 0.0 |  14   0   1.0+ 0.0 | t47(100%,0.3) t49(100%,0.3) t58(100%,0.3)
+bench/corpus/msgpack_pure.lua               41    26 |  19   0   1.9+ 0.1 |  15   0   1.4+ 0.1 |  15   0   1.4+ 0.1 | t163(53%,0.3) t229(100%,0.2) t146(100%,0.1)
+bench/corpus/mustache_lustache.lua          66    21 |  14   0   1.1+ 0.0 |  12   0   1.1+ 0.0 |   9   0   1.1+ 0.0 | t19(100%,0.3) t15(100%,0.2) t16(100%,0.2)
+bench/corpus/parser_combinator.lua         104    82 |  61   0   3.7+ 0.8 |  57   0   3.3+ 1.2 |  52   0   2.9+ 1.2 | t104(100%,0.5) t83(92%,0.4) t84(100%,0.3)
+bench/corpus/penlight_mix.lua               58    20 |   7   0   0.1+ 0.0 |   3   0   0.1+ 0.0 |   1   0   0.1+ 0.0 | t7(100%,0.1) t279(75%,0.0) t149(87%,0.0)
+bench/corpus/serpent_ser.lua                51    38 |  26   0   1.2+ 0.0 |  14   0   0.7+ 0.0 |   7   0   0.5+ 0.2 | t83(98%,0.5) t168(81%,0.2) t154(68%,0.2)
+bench/corpus/sha2_base64.lua                 7     4 |   2   1   2.7+ 0.0 |   2   1   2.7+ 0.0 |   2   1   2.7+ 0.0 | t13(100%,2.7) t70(98%,0.0)
+bench/corpus/template_etlua.lua             21    12 |   6   0   0.0+ 0.0 |   4   0   0.0+ 0.0 |   4   0   0.0+ 0.0 | t47(99%,0.0) t48(99%,0.0) t94(74%,0.0)
+bench/corpus/testrunner_luaunit.lua         46    31 |  12   1   1.3+ 0.3 |   9   1   1.3+ 0.0 |   7   1   1.3+ 0.0 | t47(100%,0.6) t234(100%,0.3) t224(98%,0.2)
+bench/jit-trace/alloc_ctor.lua               0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/array_rec.lua                1     1 |   1   0   0.1+ 0.0 |   1   0   0.1+ 0.0 |   1   0   0.1+ 0.0 | t2(100%,0.1)
+bench/jit-trace/dot.lua                      1     1 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 | t3(100%,0.3)
+bench/jit-trace/field_global.lua             2     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t6(100%,0.0)
+bench/jit-trace/field_method.lua             2     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t6(100%,0.0)
+bench/jit-trace/field_rw.lua                 3     2 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t5(100%,0.0)
+bench/jit-trace/float_loop.lua               2     1 |   1   1   1.5+ 0.0 |   1   1   1.5+ 0.0 |   1   1   1.5+ 0.0 | t4(100%,1.5)
+bench/jit-trace/float_poly.lua               3     2 |   1   0   0.4+ 0.0 |   1   0   0.4+ 0.0 |   1   0   0.4+ 0.0 | t5(100%,0.4)
+bench/jit-trace/inline_2.lua                 1     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t3(100%,0.0)
+bench/jit-trace/inline_leaf.lua              2     1 |   1   1   1.9+ 0.0 |   1   1   1.9+ 0.0 |   1   1   1.9+ 0.0 | t6(100%,1.9)
+bench/jit-trace/int_rec2.lua                 1     1 |   1   1   1.0+ 0.0 |   1   1   1.0+ 0.0 |   1   1   1.0+ 0.0 | t2(100%,1.0)
+bench/jit-trace/int_sum.lua                  3     2 |   1   0   0.4+ 0.0 |   1   0   0.4+ 0.0 |   1   0   0.4+ 0.0 | t5(100%,0.4)
+bench/jit-trace/licm_expr.lua                1     1 |   1   1   1.3+ 0.0 |   1   1   1.3+ 0.0 |   1   1   1.3+ 0.0 | t2(100%,1.3)
+bench/jit-trace/multret.lua                  1     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t2(100%,0.0)
+bench/jit-trace/oop_inherit.lua              0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/oop_override.lua             3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/rec_loop.lua                19    12 |   3   2  24.2+ 9.8 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t37(66%,14.7) t36(76%,9.5) t48(99%,0.0)
+bench/jit-trace/short_inner.lua              8     8 |   7   4   8.7+ 0.0 |   7   4   8.7+ 0.0 |   7   4   8.7+ 0.0 | t3(100%,3.8) t5(100%,1.9) t4(100%,1.9)
+bench/jit-trace/sink_tuple.lua               0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/sink_vec.lua                 0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/str_concat.lua               0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/tail_loop.lua                3     2 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t4(99%,0.0)
+bench/jit-trace/tfor_loops.lua               2     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/jit-trace/type_entry.lua               3     2 |   1   1   6.3+ 3.7 |   1   1   6.3+ 3.7 |   1   1   6.3+ 3.7 | t2(100%,6.3)
+bench/jit-trace/type_entry_stable.lua        2     2 |   1   0   0.2+ 5.9 |   1   0   0.2+ 5.9 |   1   0   0.2+ 5.9 | t2(100%,0.2)
+bench/jit-trace/type_late.lua                3     2 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t6(100%,0.0)
+bench/jit-trace/type_late_stable.lua         2     2 |   2   1   1.0+ 0.0 |   2   1   1.0+ 0.0 |   2   1   1.0+ 0.0 | t2(100%,0.7) t4(100%,0.2)
+bench/jit-trace/upval_acc.lua                1     1 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 | t2(100%,0.3)
+bench/jit-trace/upval_inv.lua                2     2 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 |   1   0   0.3+ 0.0 | t3(100%,0.3)
+bench/lib/assert_ok.lua                      1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/byte.lua                           1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/byte_multi.lua                     1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/char.lua                           1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/concat_op.lua                      1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/concat_op_str.lua                  1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/co_wrap.lua                        0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/co_yield.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/error_tbl.lua                      0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/find_cap.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/find_pat.lua                       1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/find_plain.lua                     1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_d.lua                          1     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_f.lua                          0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_g.lua                          0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_mixed.lua                      0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_q.lua                          0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_s.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/fmt_x_pad.lua                      1     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/getmt.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/gmatch_words.lua                   2     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/gsub_fn.lua                        0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/gsub_str.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/gsub_tbl.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/it_ipairs.lua                      2     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/it_next_empty.lua                  1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/it_next.lua                        3     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/it_pairs_hash.lua                  2     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/it_pairs.lua                       2     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/len_op.lua                         1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/len_tbl.lua                        1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/load_small.lua                     0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/lower.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_abs.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/match.lua                          1     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_floor.lua                        1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_fmod.lua                         0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_max.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_min.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_pow_op.lua                       1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_random_f.lua                     1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_random.lua                       1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_sin.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_sqrt.lua                         1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_tointeger.lua                    1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_type.lua                         1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/m_ult.lua                          0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/os_clock.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/pcall_err.lua                      0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/pcall_ok.lua                       1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/rawget_set.lua                     1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/rep.lua                           11     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/rep_sep.lua                       10     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/reverse.lua                        1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/sel_count.lua                      1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/sel_loop.lua                       1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/sel_n.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/setmt.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/str_eq_dyn.lua                     1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/str_eq_long.lua                    1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/str_eq.lua                         1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/str_idx_concat_key.lua             1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/string_key_const.lua               1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/string_key_dyn.lua                 1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/str_lt.lua                         2     2 |   1   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t2(63%,0.0)
+bench/lib/str_lt_short.lua                   2     2 |   1   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t2(62%,0.0)
+bench/lib/str_method_len.lua                 1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/sub_1char.lua                      1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/sub.lua                            1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tconcat.lua                        0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tconcat_num.lua                    0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tfront_1k.lua                      0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tinsert_append.lua                 3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tinsert_front.lua                  0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tinsert_idx.lua                    2     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tmove_1k.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tmove.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tonumber_bad.lua                   1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tonumber_base.lua                  0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tonumber_flt.lua                   1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tonumber_int.lua                   1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tonumber_num.lua                   1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tostring_flt.lua                   2     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tostring_int.lua                   2     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tostring_tbl.lua                   0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tpack.lua                         16    16 |  15   1   1.8+ 0.0 |  15   1   1.8+ 0.0 |  15   1   1.8+ 0.0 | t5(99%,1.8) t3(99%,0.0) t4(99%,0.0)
+bench/lib/tremove_front.lua                  1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tremove_pop.lua                    1     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t2(100%,0.0)
+bench/lib/tsort_cmp.lua                      3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tsort_int.lua                      6     6 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tsort_str.lua                      0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/tunpack.lua                        1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/type_call.lua                      3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/upper.lua                          1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/lib/utf8_len.lua                       0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/binary_trees.lua             16     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/closures.lua                  1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/coroutines.lua                0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/fannkuch.lua                 14    13 |   2   2   2.6+ 2.1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t19(50%,1.4) t23(50%,1.2)
+bench/programs/fasta.lua                     7     7 |   1   1  11.4+ 9.9 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t2(65%,11.4)
+bench/programs/fib.lua                       7     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/gc_churn.lua                  0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/heapsort.lua                 27    27 |  16   6   5.7+ 0.7 |  12   4   3.7+ 0.0 |  12   4   3.7+ 0.0 | t9(74%,1.0) t15(100%,0.8) t23(100%,0.8)
+bench/programs/json.lua                     11     7 |   5   1   1.4+ 0.2 |   4   0   0.8+ 0.2 |   4   0   0.8+ 0.2 | t66(60%,0.6) t73(100%,0.5) t50(100%,0.2)
+bench/programs/knucleotide.lua               1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/load_big.lua                  0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/loops_arith.lua               1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/mandelbrot.lua                3     3 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/matmul.lua                   12     6 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/metamethods.lua               0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/nbody.lua                     2     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/oop_methods.lua               3     2 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/pcall_error.lua               0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/queens.lua                   37    32 |   4   4  11.9+18.9 |   1   1   2.5+ 2.0 |   0   0   0.0+ 0.0 | t3(69%,5.0) t16(76%,2.6) t17(88%,2.5)
+bench/programs/sieve.lua                     6     6 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/spectral_norm.lua            13     4 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/string_ops.lua                0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/table_array.lua               1     1 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/table_hash.lua                0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/programs/varargs.lua                   0     0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/real/game_loop.lua                    32     8 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | 
+bench/real/json_roundtrip.lua               26    16 |  10   4   3.5+ 0.0 |  10   4   3.5+ 0.0 |   9   3   3.0+ 0.5 | t35(100%,1.5) t97(100%,0.5) t92(83%,0.5)
+bench/real/lua_interp.lua                   26    11 |   5   0   0.0+ 0.0 |   3   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t27(85%,0.0) t28(80%,0.0) t29(66%,0.0)
+bench/real/template_engine.lua               1     1 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 |   1   0   0.0+ 0.0 | t20(97%,0.0)
+bench/real/wordfreq.lua                      6     4 |   1   0   0.0+ 0.0 |   0   0   0.0+ 0.0 |   0   0   0.0+ 0.0 | t2(70%,0.0)
+programs run 223 of 223
+poor side traces (>=50% of >=1000 entries leave through an own exit): programs with one: 99, with one holding >= 0.5% of the instructions: 60
+poor side traces (>=80% of >=1000 entries leave through an own exit): programs with one: 93, with one holding >= 0.5% of the instructions: 51
+poor side traces (>=95% of >=1000 entries leave through an own exit): programs with one: 87, with one holding >= 0.5% of the instructions: 41

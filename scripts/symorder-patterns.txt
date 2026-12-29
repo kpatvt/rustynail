@@ -1,0 +1,49 @@
+# 205BN: hot-function order for the PGO link (scripts/gen-symorder.py resolves these against the binary's symbol table).
+# One regular expression per line, matched (re.search) against the DEMANGLED name; matching symbols are emitted in the order
+# of the lines (ties: address order). Lines starting with # are comments. Edit by looking at `perf record -e cycles:u` of
+# the interpreter-heavy programs (real/template_engine, corpus/msgpack_pure, lib/*): hottest first, related code adjacent.
+# the interpreter loop (all instantiations/copies) and what it calls inline-adjacent
+^rn_core::vm_unsafe::run_mode::<false>
+^rn_core::vm_unsafe::run_mode::<true>
+^rn_core::vm_unsafe::index_string_short_str
+^rn_core::table::TableRef>::psetshortstr_after|^<rn_core::table::TableRef>::psetshortstr_after
+^rn_core::table::set_int_hash
+^rn_core::table::insertkey_collide
+^<rn_core::state::State>::finish_set
+# string library: pattern matching, format, tostring
+^rn_std::lib_string::str_gsub
+^<rn_std::pattern::MatchState>::cm$
+^<rn_std::pattern::MatchState>::m$
+^<rn_std::pattern::MatchState>::max_expand
+^<rn_std::pattern::MatchState>::fast_match
+^<rn_std::pattern::MatchState>::csimple
+^<rn_std::pattern::MatchState>::match_capture
+^<rn_std::pattern::MatchState>::start_capture
+^<rn_std::pattern::MatchState>::run_len
+^rn_std::pattern::patc::lookup
+^rn_std::lib_string::gmatch_aux
+^rn_std::lib_string::str_find
+^rn_std::pattern::find_plain_pos
+^rn_std::lib_string::format_at
+^rn_std::lib_string::str_format
+^rn_std::lib_base::base_tostring
+^rn_core::number::tostring_
+^<rn_core::state::State>::concat_
+^rn_std::lib_string::str_sub
+^rn_std::lib_string::str_byte
+^rn_std::lib_string::str_rep
+# table library, base library
+^rn_std::lib_table::auxsort
+^rn_std::lib_table::tconcat
+^rn_std::lib_table::tinsert
+^rn_std::lib_table::tunpack
+^rn_std::lib_table::tmove
+^rn_std::lib_base::base_pcall
+^rn_std::lib_base::base_tonumber
+# collector and runtime helpers called from the loop
+^<rn_core::heap::Heap>::sweepgen
+^<rn_core::heap::Heap>::atomic
+^<rn_core::heap::Heap>::reallymark
+^<rn_core::heap::Heap>::create_long
+^rn_core::jit_helpers::jit_
+^rn_core::heap::rehash
