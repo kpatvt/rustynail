@@ -14121,6 +14121,42 @@ print(table.concat(out, "\n"))
 "####,
     },
     Prog {
+        name: "lc_pat",
+        small: true,
+        src: r####"
+-- `libcall` pattern calls: `string.gsub` with a string replacement.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local gsub = string.gsub
+local subjects = { "", "a", "hello world", "  padded  ", "a,b,,c", "x = 1, y = 2", string.rep("ab ", 20), "no-match-here-at-all-0123456789012345678901234567890123456789", "\0z\0", "<a href=\"x\">&</a>" }
+local function g1(n) local acc, t = 0, {} for i = 1, n do local s = subjects[i % #subjects + 1]
+  local a = s:gsub("%s+", " ") local b = gsub(s, "[<>&]", "%%%0") local c = (s:gsub("^%s*(.-)%s*$", "%1")) local d = s:gsub("(%w+) = (%w+)", "%2 = %1") local e = s:gsub("", "-") local f = s:gsub("zzz", "y") local g = s:gsub("%z", "\\0") local h = s:gsub(",", ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;")
+  acc = acc + #a + #b + #c + #d + #e + #f + #g + #h
+  if i % 37 < 10 then t[#t + 1] = table.concat({ a, b, c, d, e, f, g, h }, "|") end end return acc, table.concat(t, "\n") end
+P(g1(600))
+-- the pattern and the replacement vary, the result crosses the short / long boundary
+local function g2(n) local acc, last = 0 for i = 1, n do local p = (i % 7 == 0) and "o" or "l" local r = string.rep("=", i % 9 * 6) last = gsub("hello world, hello", p, r) acc = acc + #last end return acc, last end
+P(g2(600))
+-- errors met inside a recorded loop: the message is the reference's
+for _, bad in ipairs { { "(", "x" }, { "%", "x" }, { "o", "%2" }, { "o", "%" }, { "[a", "x" } } do
+  local ps, rs = {}, {}
+  for i = 1, 300 do ps[i] = i > 200 and bad[1] or "o" rs[i] = i > 200 and bad[2] or "0" end
+  P(pcall(function() local acc = 0 for i = 1, 300 do local v = gsub("foo boo", ps[i], rs[i]) acc = acc + #v end return acc end))
+end
+-- other argument types, the count, a function and a table replacement, a fourth argument
+local function g3(n) local acc = 0 for i = 1, n do local r = i > 200 and 7 or "7" local v = gsub("abcabc", "b", r) acc = acc + #v
+  local w, c = gsub("abcabc", "a", "b") acc = acc + #w + c
+  local x = gsub("abc", "%w", function(ch) return ch:upper() end) local y = gsub("abc", "%w", { a = "1" }) local z = gsub("aaaa", "a", "b", 2)
+  local u = gsub(i > 250 and 12345 or "12345", "3", "#") acc = acc + #x + #y + #z + #u end return acc end
+P(g3(400))
+local function tail(s) return (gsub(s, "a", "o")) end
+local function tail2(s) return gsub(s, "a", "o") end
+local function g4(n) local acc = 0 for i = 1, n do acc = acc + #tail("banana") local s, c = tail2("banana") acc = acc + #s + c end return acc end
+P(g4(300))
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_lib2",
         small: true,
         src: r####"

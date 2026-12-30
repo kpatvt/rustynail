@@ -1023,6 +1023,28 @@ pub fn jit_match_addr() -> usize {
     str_match as *const () as usize
 }
 
+/// The address of `string.gsub`.
+#[cfg(feature = "jit")]
+pub fn jit_gsub_addr() -> usize {
+    str_gsub as *const () as usize
+}
+
+/// Largest `#s * (#repl + 1)` the trace helper substitutes: the result of a larger one could grow without bound before it is checked.
+#[cfg(feature = "jit")]
+pub const JIT_GSUB_WORK: usize = 1 << 24;
+
+/// JIT `GSUB`: `string.gsub(s, p, repl)` with a string `repl`, appended to `out` by the library's engine. `Some(changed)` (`false`:
+/// the result is `s` itself), `None` for a pattern or replacement error (the interpreter's call raises it) or a case too large.
+#[cfg(feature = "jit")]
+pub fn jit_gsub(s: &[u8], p: &[u8], repl: &[u8], max_s: i64, out: &mut Vec<u8>) -> Option<bool> {
+    if (s.len() + 1).saturating_mul(repl.len() + 1) > JIT_GSUB_WORK {
+        return None;
+    }
+    pattern::gsub_into(s, p, Replacement::Str(repl), max_s, out)
+        .ok()
+        .map(|(changed, _)| changed)
+}
+
 /// BUNDLE-G1: the address of `string.format`.
 #[cfg(feature = "jit")]
 pub fn jit_format_addr() -> usize {

@@ -1714,6 +1714,8 @@ const LC_CONCAT: u32 = 4096;
 const LC_FMTEXT: u32 = 8192;
 /// `libcall` bit 14: `string.char` of four or five codes recorded.
 const LC_CHARN: u32 = 16384;
+/// `libcall` bit 15: `string.gsub(s, p, repl)` with a string replacement recorded.
+const LC_GSUB: u32 = 32768;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
@@ -11458,6 +11460,12 @@ impl Rec {
                 {
                     self.lib_match(vm, idx, a, nargs, wanted, addr)
                 }
+                None if self.cfg.libfind
+                    && self.cfg.libcall_mask & LC_GSUB != 0
+                    && addr == rn_std::lib_string::jit_gsub_addr() =>
+                {
+                    self.lib_gsub(vm, idx, a, nargs, wanted, addr)
+                }
                 None if self.cfg.f1strlen && addr == jit_hooks::strlen_addr() => {
                     self.lib_str_len(vm, idx, a, nargs, wanted, addr)
                 }
@@ -15986,6 +15994,7 @@ impl Rec {
                 | lib::REP
                 | lib::REPS
                 | lib::CORO_STATUS
+                | lib::GSUB
         ) || lib::is_fmt(kind)
         {
             self.storm_check()?;
@@ -18132,6 +18141,53 @@ impl Rec {
                 self.lib_tail(idx, func_rel, top_rel, &[res], true, wanted)
             }
         }
+    }
+
+    /// `libcall` bit 15: `string.gsub(s, p, repl)` of three strings whose first result only is used: one `LIB` op of kind `GSUB`.
+    /// A function or table replacement (it calls back into Lua), a fourth argument, the count and whatever the helper does not do
+    /// (an error, a large result) stay the stitching C call.
+    fn lib_gsub(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        addr: usize,
+    ) -> R<usize> {
+        if nargs != 3 || wanted != 1 {
+            return self.lib_unrecorded(idx);
+        }
+        let (sv, pv, rv) = (vm.slot(a + 1), vm.slot(a + 2), vm.slot(a + 3));
+        let (Some(s), Some(p), Some(repl)) = (sv.as_strref(), pv.as_strref(), rv.as_strref()) else {
+            return self.lib_unrecorded(idx);
+        };
+        let (s, p, repl) = (s.get(), p.get(), repl.get());
+        let mut out = Vec::new();
+        let len = match rn_std::lib_string::jit_gsub(
+            s.as_bytes(),
+            p.as_bytes(),
+            repl.as_bytes(),
+            s.len() as i64 + 1,
+            &mut out,
+        ) {
+            Some(false) => s.len(),
+            Some(true) if out.len() <= lib::REP_MAX => out.len(),
+            _ => return self.lib_unrecorded(idx),
+        };
+        let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
+        self.need_ext(top_rel + 3)?;
+        let (s, _, _) = self.lib_str_arg(vm, a + 1)?;
+        let (p, _, _) = self.lib_str_arg(vm, a + 2)?;
+        let (repl, _, _) = self.lib_str_arg(vm, a + 3)?;
+        let rty = if len > rn_core::string::MAX_SHORT_LEN {
+            Ty::LngStr
+        } else {
+            Ty::ShrStr
+        };
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let r = self.lib_op(lib::GSUB, rty, s, p, Some(repl), hint)?;
+        self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
     }
 
     /// BUNDLE-A (`libnext`): the plain call `next(t [, k])` (1 or 2 arguments, a table, a control value the helper can pass or nil): the

@@ -712,6 +712,10 @@ pub mod lib {
     /// with a metatable, an element that is not a string or a number, a result above [`REP_MAX`] bytes or of the other length class,
     /// or a collector step due. Reads the table: not header-safe.
     pub const CONCAT: u32 = 38;
+    /// `string.gsub(s, p, repl)` with a string replacement, first result only: `a` = `s`, `b` = `p` (flag bit 3: long), third = `repl`
+    /// (flag bit 4: long). The result (flag bit 1: long) is the new string, or `s` itself when nothing was replaced; 0 for a pattern or
+    /// replacement error, a result above [`REP_MAX`] bytes or of the other length class, or a collector step due. Reads strings only.
+    pub const GSUB: u32 = 39;
     /// The names `TYPENAME` produces, by index.
     pub const TYPENAMES: [&str; 10] = [
         "nil", "boolean", "number", "string", "table", "function", "thread", "userdata", "integer",

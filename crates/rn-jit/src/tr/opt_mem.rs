@@ -612,6 +612,7 @@ pub fn header_safe_ins(i: &Ins, level: u32) -> bool {
             | lib::REVERSE
             | lib::REP
             | lib::REPS
+            | lib::GSUB
                 if level >= 2 =>
             {
                 true
