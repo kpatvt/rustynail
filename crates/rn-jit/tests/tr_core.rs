@@ -13751,9 +13751,8 @@ fn mm_alloc_loop_stays_in_the_trace() {
             r.stats.line()
         );
         // (BUNDLE-A item 1: a generational run steps the collector several times less often with the larger nursery: 144 allocation exits
-        // and 145 entries instead of at least 300; a loop that does not get back into the trace has a handful of entries. The 5.4
-        // collector has the same nursery: 95 entries for 96 exits)
-        assert!(r.stats.entered >= 60, "n3b_mm_alloc [{gm}]: the loop did not get back into the trace after the allocation exits: {}", r.stats.line());
+        // and 145 entries instead of at least 300; a loop that does not get back into the trace has a handful of entries)
+        assert!(r.stats.entered >= 100, "n3b_mm_alloc [{gm}]: the loop did not get back into the trace after the allocation exits: {}", r.stats.line());
     }
 }
 

@@ -129,13 +129,12 @@ impl Heap {
         self.set_debt54(debt);
     }
 
-    /// `setminordebt`: the next minor collection happens after [`Heap::minor_debt_bytes`] more bytes (the reference's `genminormul`%
-    /// of the memory in use; a larger nursery while the program has not set `minormul`, as in 5.5).
+    /// `setminordebt`: the next minor collection happens when memory grows `genminormul`%.
     fn set_minor_debt54(&mut self) {
         self.jit_uncharge_all();
-        self.gc.minor_base54 = self.mem.total_bytes();
-        let debt = self.minor_debt_bytes().min(isize::MAX as usize);
-        self.set_debt54(-(debt as isize));
+        let mul = self.gc.params.v54.genminormul as isize;
+        let total = self.mem.total_bytes();
+        self.set_debt54(-((total / 100) as isize).saturating_mul(mul));
     }
 
     /// `whitelist`: make every object of a list white with age `G_NEW`.
@@ -375,14 +374,7 @@ fn genstep54<H: Host54>(h: &mut H) {
     let majorbase = heap.gc.estimate; // memory after the last major collection
     let majorinc =
         (majorbase / 100).saturating_mul(GcParams::get54(heap.gc.params.v54.genmajormul) as usize);
-    // With the reference's nursery the test reads the memory in use now; a scaled nursery alone would pass it, so it reads what
-    // the last young collection left (memory that survived).
-    let grown = if heap.gc.params.minormul_user {
-        heap.mem.total_bytes()
-    } else {
-        heap.gc.minor_base54
-    };
-    if heap.debt54() > 0 && grown > majorbase.saturating_add(majorinc) {
+    if heap.debt54() > 0 && heap.mem.total_bytes() > majorbase.saturating_add(majorinc) {
         let numobjs = fullgen54(h); // a major collection
         let heap = h.gc_heap();
         if heap.mem.total_bytes() < majorbase + majorinc / 2 {
