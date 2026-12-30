@@ -1813,6 +1813,18 @@ fn twins_gc_stress() {
     compare(jobs);
 }
 
+/// `+exitstorm` with a fused `HREFK` + `HLOAD` that leaves through two exits: the forced exit of the `HLOAD` must sit behind the key compare, or a
+/// side trace of that exit reads the node with the key unchecked. The seeds give the trace formation that showed it on 5.4 (wrong sum in
+/// `s_laprune`).
+#[test]
+fn p_exitstorm_fused_hrefk() {
+    let mut jobs = Vec::new();
+    for seed in [2, 6] {
+        jobs.push(Job::new("s_laprune", "on2").opts("+exitstorm=7").seed(seed));
+    }
+    compare(jobs);
+}
+
 #[test]
 fn twins_stackmove() {
     let mut jobs = Vec::new();

@@ -16573,6 +16573,8 @@ impl<'a> Cx<'a> {
             let at = |o: usize| rm(n, off + o as i32);
             // S4: a dominating `HSHAPE` proved the key at this node: no key tag, no key compare
             let covered = self.hk_covered(i);
+            // the failure block of a fused pair with two exits: its `HLOAD` exit is asked for after the key compare
+            let mut split_cold = None;
             if let Some((tag, split)) = self.hk_fuse_tag(i) {
                 // B4-3: key tag (byte +9) and the value tag of the `HLOAD` that follows (byte +8) in one 16-bit compare
                 let want = if mutants::active("hkfuse_tag_skip") {
@@ -16582,15 +16584,8 @@ impl<'a> Cx<'a> {
                 };
                 let to = if split {
                     // J1-1: the two guards have their own exits: a failed compare picks the exit of the guard that failed
-                    let xl = self.guard_label(i + 1)?;
                     let cold = self.label();
-                    self.hk_cold.push(HkCold {
-                        label: cold,
-                        m: at(node::KEY_TT),
-                        hrefk_exit: x,
-                        hload_exit: xl,
-                    });
-                    self.hk_split_n += 1;
+                    split_cold = Some(cold);
                     cold
                 } else {
                     x
@@ -16640,25 +16635,36 @@ impl<'a> Cx<'a> {
                     }
                 }
             }
-            if self.al.fused[i] {
-                // H1: fused into its `HLOAD` / `HSTORE` users: they address the slot through the node register
-                return Ok(());
+            // H1: fused into its `HLOAD` / `HSTORE` users: they address the slot through the node register
+            if !self.al.fused[i] {
+                let d = self.g(self.dst(i));
+                if off != 0 {
+                    self.push(Op::Lea(
+                        d,
+                        rm(
+                            n,
+                            if mutants::active("b2hk_lea_off") {
+                                0
+                            } else {
+                                off
+                            },
+                        ),
+                    ));
+                } else if d != n {
+                    self.push(Op::MovR(d, n));
+                }
             }
-            let d = self.g(self.dst(i));
-            if off != 0 {
-                self.push(Op::Lea(
-                    d,
-                    rm(
-                        n,
-                        if mutants::active("b2hk_lea_off") {
-                            0
-                        } else {
-                            off
-                        },
-                    ),
-                ));
-            } else if d != n {
-                self.push(Op::MovR(d, n));
+            if let Some(cold) = split_cold {
+                // `guard_label` puts the `+exitstorm` check of the `HLOAD` here: in front of the key compare it would leave through the `HLOAD`'s
+                // exit with the key unchecked, and a side trace of that exit takes the check as done. Last, because the check uses `V7` (`n`).
+                let hload_exit = self.guard_label(i + 1)?;
+                self.hk_cold.push(HkCold {
+                    label: cold,
+                    m: at(node::KEY_TT),
+                    hrefk_exit: x,
+                    hload_exit,
+                });
+                self.hk_split_n += 1;
             }
             return Ok(());
         }

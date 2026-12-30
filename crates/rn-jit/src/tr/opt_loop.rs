@@ -5100,7 +5100,6 @@ struct CleanupScratch {
     foff: Vec<u32>,
     live: Vec<bool>,
     work: Vec<usize>,
-    snap_seen: Vec<bool>,
     newidx: Vec<usize>,
     canon_map: Vec<Ref>,
     canon_k: Vec<KVal>,
@@ -5368,10 +5367,15 @@ fn cleanup_dead_ir_with(
     for e in writeback.iter() {
         mark(e.r, live, work, &mut marked);
     }
-    // Section 80.2 (`M1`): the map of a snapshot is marked once (every guard of it named the same refs)
-    s.snap_seen.clear();
-    s.snap_seen.resize(ir.snaps.len(), false);
-    let snap_seen = &mut s.snap_seen;
+    // Every snapshot of the trace keeps its values, whether or not a guard names it: the exits are built for all of them, and the renumbering below
+    // rewrites all of them (a dead ref would turn into the next live instruction). The in-place cleanup of a side trace (`fwd_post`) keeps the
+    // snapshots of guards the recorder forwarded away.
+    for sn in &ir.snaps {
+        let (st, nn) = sn.map;
+        for e in &ir.snapmap[st as usize..st as usize + usize::from(nn)] {
+            mark(e.r, live, work, &mut marked);
+        }
+    }
     while let Some(x) = work.pop() {
         let i = ir.ins[x];
         let (ra, rb) = i.op.ref_operands();
@@ -5394,15 +5398,6 @@ fn cleanup_dead_ir_with(
         if i.op == TOp::Aload && TraceIr::is_ins(i.a) {
             if let Some(t) = ir.at(i.a).third() {
                 mark(t, live, work, &mut marked);
-            }
-        }
-        if i.flags & F_GUARD != 0
-            && !std::mem::replace(&mut snap_seen[aux_snap(i.aux) as usize], true)
-        {
-            let (st, nn) = ir.snaps[aux_snap(i.aux) as usize].map;
-            for k in st as usize..st as usize + usize::from(nn) {
-                let r = ir.snapmap[k].r;
-                mark(r, live, work, &mut marked);
             }
         }
     }
@@ -6464,5 +6459,46 @@ mod tests_197bf {
                 super::super::ra::free_gprs(&ir, mb)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_orphan_snap {
+    use super::*;
+
+    /// A snapshot no guard names (the recorder forwarded its guard away) keeps its values through the cleanup: removing one would leave the
+    /// entry naming the instruction that moves into its place (`cd`: a raw `HREFK` address in a function slot, "raw type P64 in a slot").
+    #[test]
+    fn cleanup_keeps_the_values_of_an_unguarded_snapshot() {
+        let ins = |op, t| Ins {
+            op,
+            t,
+            flags: 0,
+            a: NOREF,
+            b: NOREF,
+            prev: NOREF,
+            aux: 0,
+        };
+        let mut ir = TraceIr::default();
+        // dead (something to renumber), a root, the snapshot's value, a root
+        ir.ins.push(ins(TOp::Kptr, Ty::Int));
+        ir.ins.push(ins(TOp::Poll, Ty::I64));
+        ir.ins.push(ins(TOp::Kptr, Ty::Lcf));
+        ir.ins.push(ins(TOp::Poll, Ty::I64));
+        let snap = Snap {
+            map: (0, 1),
+            ..Snap::default()
+        };
+        ir.snapmap.push(SnapEntry {
+            slot: 5,
+            r: REF_BIAS + 2,
+            flags: 0,
+        });
+        ir.snaps.push(snap);
+        cleanup_dead_ir(&mut ir, &mut [], false).unwrap();
+        let r = ir.snapmap[0].r;
+        let kept = ir.ins[usize::from(r - REF_BIAS)];
+        assert_eq!((kept.op, kept.t), (TOp::Kptr, Ty::Lcf), "{:?}", ir.ins);
+        assert_eq!(ir.ins.len(), 3, "the dead instructions go");
     }
 }
