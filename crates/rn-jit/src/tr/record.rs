@@ -5876,6 +5876,18 @@ impl Rec {
                         self.model.str_result = Some(h);
                     }
                 }
+                // 5.4: the `#t` of `table.concat` moved the array limit (`luaH_getn`, as `TLEN`): the model follows the VM
+                #[cfg(rustynail_lua54)]
+                if ins.op == TOp::Lib && ins.aux & 0xFF == lib::CONCAT {
+                    let h = self.val_bits(ins.a) as usize;
+                    let Some(&real) = self.tabs.get(h.wrapping_sub(1)) else {
+                        return self.diverge(|| format!("CONCAT on unknown table handle {h}"));
+                    };
+                    let m = &mut self.model.tables[h - 1];
+                    m.lenhint = real.alimit_hint();
+                    m.flags =
+                        (m.flags & !interp::MODEL_BITRAS) | (real.flags() & interp::MODEL_BITRAS);
+                }
             }
             TOp::Tnext => {
                 self.model.next_result = self.pending_next.take();
@@ -17049,8 +17061,7 @@ impl Rec {
         wanted: i32,
         addr: usize,
     ) -> R<usize> {
-        // (5.4: the library's `#t` moves the array limit `alimit`, which the recorder's table model does not follow, so no recording there)
-        if nargs != 1 || cfg!(rustynail_lua54) {
+        if nargs != 1 {
             return self.lib_unrecorded(idx);
         }
         let Some(tbl) = vm.slot(a + 1).as_table() else {

@@ -14137,6 +14137,27 @@ local function c6(n) local u = { 1, 2, 3 } for i = 1, n do if i == 200 then u[2]
 P(pcall(c6, 400))
 local function c7(n) local x for i = 1, n do x = concat({ "a", "b" }, i > 100 and 7 or "+") end return x end
 P(c7(300))
+-- concat and `#t` over shrinking and growing arrays with holes (5.4: both move the array limit)
+local function c8(seed, n)
+  local x = seed
+  local function rnd(m) x = (x * 1103515245 + 12345) & 0x7fffffff return (x >> 8) % m end
+  local t, acc = { 1, 2, 3, 4, 5, 6, 7, 8 }, 0
+  for i = 1, n do
+    local op = rnd(8)
+    if op == 0 then t[#t + 1] = i % 10
+    elseif op == 1 then if #t > 0 then t[#t] = nil end
+    elseif op == 2 then for j = #t, rnd(4) + 1, -1 do t[j] = nil end
+    elseif op == 3 then for j = 1, 1 + rnd(12) do t[#t + 1] = j % 7 end
+    elseif op == 4 then acc = acc + (tonumber(t[rnd(16) + 1]) or 100)
+    elseif op == 5 then local k = #t if k > 0 then t[rnd(k) + 1] = "s" end
+    elseif op == 6 then acc = acc + #t
+    else if #t > 40 then t = { 1, 2, 3 } end end
+    local s = concat(t)
+    acc = (acc * 31 + #s + #t) % 1000003
+  end
+  return acc
+end
+for s = 1, 6 do P(c8(s, 300)) end
 -- positional `table.insert` in a hot loop (a plain C call of the trace): front, middle, end, growth, out of bounds
 local insert = table.insert
 local function p1(n)
