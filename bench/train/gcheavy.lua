@@ -76,8 +76,12 @@ collectgarbage("generational")
 phase()
 collectgarbage("incremental")
 phase()
-collectgarbage("generational")
-collectgarbage("param", "minormul", 50)
+if _VERSION == "Lua 5.4" then -- 5.4 takes the minor multiplier with the mode; "param" is 5.5
+  collectgarbage("generational", 50)
+else
+  collectgarbage("generational")
+  collectgarbage("param", "minormul", 50)
+end
 phase()
 collectgarbage("step", 0)
 collectgarbage("collect")

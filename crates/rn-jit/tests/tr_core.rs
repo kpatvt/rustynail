@@ -3101,7 +3101,7 @@ fn identical_regeneration_is_not_installed() {
         eprintln!("sieve_rounds [{trace}] {}", r.stats.line());
         let s = &r.stats;
         assert!(
-            s.installed <= 9 // (F3: the fill loop is traced too)
+            s.installed <= 8 // exact: a ninth is an identical regeneration (mutant `rfwd_consts_as_recorded`, `on2`)
                 && s.flushes <= 9
                 && s.aborts.get("Identical").copied().unwrap_or(0) >= 1,
             "sieve_rounds [{trace}]: too many installs: {}",
