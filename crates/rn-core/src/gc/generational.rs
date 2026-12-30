@@ -24,7 +24,6 @@ const NEXTAGE: [u8; 7] = [
 ];
 
 /// See [`Heap::minor_debt_bytes`].
-#[cfg(not(rustynail_lua54))]
 const NURSERY_CAP: usize = 4 << 20;
 
 /// 172AG-A knob (`RUSTYNAIL_GC_SWEEPBATCH`, default on): the young sweep frees runs of dead plain tables inline with one
@@ -498,7 +497,8 @@ impl Heap {
         self.gc.threshold = self.mem.total_bytes() + self.minor_debt_bytes();
     }
 
-    /// Bytes allocated between two young collections: `minormul`% of the bytes alive after the last major collection (`d`).
+    /// Bytes allocated between two young collections: `minormul`% of the bytes alive after the last major collection (`d`; the 5.4
+    /// collector: `genminormul`% of the bytes in use after the collection just done).
     ///
     /// BUNDLE-A item 1: while the program has not set `minormul` itself the nursery is larger on small and medium heaps: up to 20 times
     /// `d` (400% of the live bytes), but not above `max(5 * d, NURSERY_CAP)`, i.e. never less than 100% of the live bytes and never more
@@ -508,11 +508,11 @@ impl Heap {
     /// "minormul")` still reports the reference's 20 and an explicit value is used as given.
     #[inline]
     pub(crate) fn minor_debt_bytes(&self) -> usize {
-        let d = self.gc.params.apply(GCP_MINORMUL, self.gc.majorminor);
-        // (the Lua 5.4 collector, `gen54.rs`, has its own pacing and keeps the reference's)
-        #[cfg(rustynail_lua54)]
-        return d;
         #[cfg(not(rustynail_lua54))]
+        let d = self.gc.params.apply(GCP_MINORMUL, self.gc.majorminor);
+        #[cfg(rustynail_lua54)]
+        let d =
+            (self.mem.total_bytes() / 100).saturating_mul(self.gc.params.v54.genminormul as usize);
         if self.gc.params.minormul_user {
             d
         } else {

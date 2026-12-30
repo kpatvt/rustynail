@@ -735,6 +735,26 @@ fn bundle_a_nursery_scale_follows_the_minormul_parameter() {
     drop(keep);
 }
 
+/// The 5.4 collector: the same scaled nursery while the program has not set `minormul`, the reference's `genminormul`% after.
+#[cfg(rustynail_lua54)]
+#[test]
+fn nursery_scale_54_follows_the_minormul_parameter() {
+    let mut h = settled_heap(11);
+    let d = h.total_bytes() / 100 * 20;
+    assert!(d > 0);
+    let dflt = h.minor_debt_bytes();
+    assert!(
+        dflt >= 5 * d && dflt <= 20 * d,
+        "default {dflt} vs the reference's {d}"
+    );
+    h.gc_params().set_genminormul54(20);
+    assert_eq!(
+        h.minor_debt_bytes(),
+        d,
+        "an explicit value is used as given"
+    );
+}
+
 /// 172AG-A: the batched free of dead tables in the young / entering sweeps leaves exactly what the per-object free leaves: the
 /// same accounted bytes and object counts after every collection (young, full, back to young), with dead tables of every shape
 /// (plain, array part, hash part, both, finalizable, weak-valued) in runs and between live objects and strings.

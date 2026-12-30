@@ -497,6 +497,9 @@ pub struct GcState {
     /// the major-collection test of `genstep`).
     #[cfg(rustynail_lua54)]
     pub(crate) estimate: usize,
+    /// 5.4 generational mode: bytes in use after the last collection that armed the minor debt (the nursery is not included).
+    #[cfg(rustynail_lua54)]
+    pub(crate) minor_base54: usize,
     /// 5.4 `lastatomic`: work of the last atomic phase if the last major collection was "bad"
     /// (0 otherwise); non-zero keeps the collector in `stepgenfull` mode.
     #[cfg(rustynail_lua54)]
@@ -570,6 +573,8 @@ impl GcState {
             defer_fin: false,
             #[cfg(rustynail_lua54)]
             estimate: 0,
+            #[cfg(rustynail_lua54)]
+            minor_base54: 0,
             #[cfg(rustynail_lua54)]
             lastatomic: 0,
             #[cfg(rustynail_lua54)]
@@ -1073,11 +1078,7 @@ impl Heap {
             return self.gc.last_gap;
         }
         if self.gc.kind == GcKind::GenMinor {
-            #[cfg(not(rustynail_lua54))]
             return self.minor_debt_bytes();
-            #[cfg(rustynail_lua54)]
-            return (self.mem.total_bytes() / 100)
-                .saturating_mul(self.gc.params.v54.genminormul as usize);
         }
         self.step_size_bytes()
     }
