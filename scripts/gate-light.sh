@@ -71,9 +71,9 @@ gate_core_tests 5.5
 [ "$NO54" = 0 ] && gate_core_tests 5.4
 gate_jit_suite 5.5 trace
 [ "$NO54" = 0 ] && gate_jit_suite 5.4 trace
-# (scripts that crashed the trace JIT through `rnlua`: `gate_vm_corpus` runs the rn-cli tests on 5.5 only)
+# (`gate_vm_corpus` runs the rn-cli tests on 5.5 only; this is their 5.4 run, `jit_regress` among them)
 if [ "$NO54" = 0 ]; then
-  gate_step jit-regress-5.4 1800 - "${GATE_CPUS:--}" "${V54ENV[@]}" cargo test --release -p rn-cli --test jit_regress
+  gate_step cli-5.4 1800 - "${GATE_CPUS:--}" "${V54ENV[@]}" cargo test --release -p rn-cli
 fi
 gate_vm_corpus
 gate_jit_official

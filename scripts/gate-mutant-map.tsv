@@ -1535,14 +1535,14 @@ site	crates/rn-jit/src/tr/mod.rs	pipeline_inner	2958	xregs_rec_r14
 site	crates/rn-jit/src/tr/mod.rs	pipeline_inner	3996	xregs_rec_r14
 site	crates/rn-jit/src/tr/ra.rs	allocate_hinted	1775	xregs_rec_r14
 det	crates/rn-jit/tests/tr_core.rs	p2_xregs_programs	4684	xregs_rec_r14
-site	crates/rn-jit/src/rt.rs	rearm_loop	2864	rearm_never
-site	crates/rn-jit/src/rt.rs	rearm_after_exit	2938	rearm_never
+site	crates/rn-jit/src/rt.rs	rearm_loop	2872	rearm_never
+site	crates/rn-jit/src/rt.rs	rearm_after_exit	2946	rearm_never
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11548	rearm_never
-site	crates/rn-jit/src/rt.rs	hot_loop	3043	rearm_warm_credit
+site	crates/rn-jit/src/rt.rs	hot_loop	3051	rearm_warm_credit
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11548	rearm_warm_credit
-site	crates/rn-jit/src/rt.rs	rearm_loop	2882	rearm_any_head
+site	crates/rn-jit/src/rt.rs	rearm_loop	2890	rearm_any_head
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11548	rearm_any_head
-site	crates/rn-jit/src/rt.rs	hot_loop	3040	rearm_tick_reset
+site	crates/rn-jit/src/rt.rs	hot_loop	3048	rearm_tick_reset
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11548	rearm_tick_reset
 site	crates/rn-jit/src/tr/cache.rs	default	2438	rearm_default_ignored
 det	crates/rn-jit/tests/tr_policy.rs	r1_rearm_process_default	1831	rearm_default_ignored
@@ -2517,7 +2517,7 @@ site	crates/rn-jit/src/tr/cache.rs	adapt_decide	8438	headadapt_slowest
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_decide	14776	headadapt_slowest
 site	crates/rn-jit/src/tr/cache.rs	adapt_affordable	8449	headadapt_cost_ignored
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_decide	14776	headadapt_cost_ignored
-site	crates/rn-jit/src/rt.rs	mutants_off_reenter	3272	headadapt_no_reenter
+site	crates/rn-jit/src/rt.rs	mutants_off_reenter	3280	headadapt_no_reenter
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_cut_programs	14728	headadapt_no_reenter
 site	crates/rn-jit/src/tr/cache.rs	adapt_sample	8488	headadapt_warm_ignored
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_cut_programs	14728	headadapt_warm_ignored
@@ -2621,7 +2621,7 @@ site	crates/rn-jit/src/tr/asm.rs	class_a	17761	purebx_off_by_one
 det	crates/rn-jit/tests/tr_core.rs	s110_strto_matrix	15031	purebx_off_by_one
 site	crates/rn-jit/src/tr/asm.rs	cloop_plan	14154	cloopsp_never
 det	crates/rn-jit/tests/tr_core.rs	s110_cloopsp_programs	5684	cloopsp_never
-site	crates/rn-jit/src/rt.rs	debt_loop	2764	loopdebt_ignored
+site	crates/rn-jit/src/rt.rs	debt_loop	2772	loopdebt_ignored
 det	crates/rn-jit/tests/tr_core.rs	s105_dynloop_programs	6320	loopdebt_ignored
 site	crates/rn-jit/src/tr/record.rs	forprep	15491	dynpol_nested_ignored
 det	crates/rn-jit/tests/tr_core.rs	s105_dynloop_programs	6320	dynpol_nested_ignored
@@ -2938,7 +2938,7 @@ site	crates/rn-jit/src/templates_table.rs	str_lookup_ic	631	t1ic_tag_skip
 det	crates/rn-jit/tests/tr_core.rs	s121d_ic_programs	6500	t1ic_tag_skip
 site	crates/rn-jit/src/templates_table.rs	str_lookup_ic	641	t1ic_key_skip
 det	crates/rn-jit/tests/tr_core.rs	s121d_ic_programs	6500	t1ic_key_skip
-site	crates/rn-jit/src/rt.rs	co_enter	3607	coyx_as_error
+site	crates/rn-jit/src/rt.rs	co_enter	3615	coyx_as_error
 det	crates/rn-jit/tests/tr_core.rs	s118_coent_programs	6416	coyx_as_error
 site	crates/rn-jit/src/tr/asm.rs	co_stub	21577	coswitch_ident_skip
 site	crates/rn-jit/src/tr/asm.rs	co_stub	21653	coswitch_ident_skip

@@ -4,6 +4,7 @@
 
 use rn_core::state::{LuaState, LUA_MULTRET};
 use rn_core::status::Status;
+use rn_jit::tr::cache::{TrConfig, TrMode};
 use rn_jit::{Config, Mode, Stats};
 use std::sync::Once;
 
@@ -15,14 +16,22 @@ fn init() {
             entry_calls: 3,
             loop_edges: 50,
         };
-        assert!(rn_jit::register_with_trace_pinned_off(cfg));
+        // traces stay on: the direct path belongs to the trace compiler (`RUSTYNAIL_JIT_TRACE=off` turns it off)
+        assert!(rn_jit::register_with(cfg));
     });
 }
 
 fn run(src: &str, mode: Mode) -> (String, Stats) {
+    run_with(src, mode, false)
+}
+
+fn run_with(src: &str, mode: Mode, trace_off: bool) -> (String, Stats) {
     init();
     let mut st: LuaState = rn_std::new_state_with_libs().expect("state");
     rn_jit::set_mode(&mut st, mode);
+    if trace_off {
+        rn_jit::set_trace(&mut st, TrConfig::for_mode(TrMode::Off));
+    }
     let base = st.top();
     assert_eq!(st.load_buffer(src.as_bytes(), b"=t", None), Status::Ok);
     let func = st.top() - 1;
@@ -99,4 +108,13 @@ fn direct_loops_refuse_other_operand_types() {
         ));
         assert_eq!(st.compiled, 1, "{k}: {st:?}");
     }
+}
+
+/// With traces off the direct path does not run: the loop it would take is compiled like any other.
+#[test]
+fn trace_off_turns_the_direct_path_off() {
+    let src = "local s = 0 for i = 1, 1000 do s = s + i end return tostring(s)";
+    let (out, st) = run_with(src, Mode::On, true);
+    assert_eq!(out, "500500");
+    assert_eq!(st.compiled, 1, "{st:?}");
 }

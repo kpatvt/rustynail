@@ -2743,6 +2743,14 @@ fn rearm_entry_ok(d: &mut JitData, entry_ok: u32, trace: Option<crate::tr::cache
     ok
 }
 
+/// May the direct path of pure `for` loops (`tr/pure_loop.rs`) run? It belongs to the trace compiler: `RUSTYNAIL_JIT_TRACE=off` turns it off.
+#[cfg(feature = "trace")]
+fn pure_loop_allowed(st: &mut State) -> bool {
+    // SAFETY: the per-state data is live (see `set_mode`); read-only.
+    let off = unsafe { &*data_ptr(st) }.tr.cfg.mode == crate::tr::cache::TrMode::Off;
+    !off && !crate::tr::mutants::any_active()
+}
+
 /// R1 (`rearm`): a rearmed tick (armed by [`rearm_after_exit`]) fired at the back-edge of the interpreter frame `ci` (next instruction `pc`).
 /// It enters tier 1 only at a loop head that holds an installed root trace, and leaves everything else alone (no compile, no start-gate clock, no
 /// `monwarm` credit, no entry-monitor query, the head's counter and state untouched). A head whose rearm stays are all short is refused
@@ -2773,7 +2781,7 @@ fn debt_loop(st: &mut State, ci: Ci, pc: *const u32) -> bool {
         }
     }
     let fresh = p.jit.get().is_null();
-    if fresh && !crate::tr::mutants::any_active() && crate::tr::pure_loop::try_run(st, ci, &p, pc) {
+    if fresh && pure_loop_allowed(st) && crate::tr::pure_loop::try_run(st, ci, &p, pc) {
         p.debt.set(jit_hooks::loop_debt_init());
         return false;
     }
@@ -3086,7 +3094,7 @@ fn hot_loop(st: &mut State, ci: Ci, pc: *const u32, rearmed: u32) -> bool {
     }
     let fresh = p.jit.get().is_null();
     #[cfg(feature = "trace")]
-    if fresh && !crate::tr::mutants::any_active() && crate::tr::pure_loop::try_run(st, ci, &p, pc) {
+    if fresh && pure_loop_allowed(st) && crate::tr::pure_loop::try_run(st, ci, &p, pc) {
         return false;
     }
     if !ensure_compiled(st, &p) {
