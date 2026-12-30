@@ -14889,12 +14889,11 @@ impl Rec {
             });
         }
         // N7: the end of a traversal is recorded by the side recordings of the root frame (the exit of the loop's trace lands on this
-        // `TFORCALL`, the recording continues behind the loop); a root recording keeps `LeaveLoop`. (5.5 only: 5.4's `alimit` touches
-        // of the interpreter's `get_int` are not modelled by the helper.)
+        // `TFORCALL`, the recording continues behind the loop); a root recording keeps `LeaveLoop`. (5.4: the helper of the `ipairs` end is
+        // `luaH_getint` itself, so it moves the array limit as the interpreter does; `next` never does.)
         let can_end = self.cfg.gfor
             && ((self.cfg.side.is_some() && self.cur_depth == 0)
-                || (self.cfg.gfor_inl && self.unrolling()))
-            && !cfg!(rustynail_lua54);
+                || (self.cfg.gfor_inl && self.unrolling()));
         let d = self.cur_depth;
         let func_rel = self.frames[d].base_off + fslot;
         let top_rel = func_rel + 3; // the native's frame: function, state, control
@@ -15178,8 +15177,7 @@ impl Rec {
         let r = if ended {
             let can_end = self.cfg.gfor
                 && ((self.cfg.side.is_some() && depth == 0)
-                    || (self.cfg.gfor_inl && self.unrolling()))
-                && !cfg!(rustynail_lua54);
+                    || (self.cfg.gfor_inl && self.unrolling()));
             if can_end {
                 Ok(call_pc + 2)
             } else {
@@ -15210,8 +15208,7 @@ impl Rec {
         if ty == Ty::Nil {
             let can_end = self.cfg.gfor
                 && ((self.cfg.side.is_some() && self.cur_depth == 0)
-                    || (self.cfg.gfor_inl && self.unrolling()))
-                && !cfg!(rustynail_lua54);
+                    || (self.cfg.gfor_inl && self.unrolling()));
             return if can_end {
                 Ok(idx + 1)
             } else {

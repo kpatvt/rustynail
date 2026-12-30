@@ -252,6 +252,16 @@ pub enum Outcome {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BadIr(pub String);
 
+/// 5.4 `alimit_touch(t, u)` (`table.rs`) on the model (`u < asize`).
+fn model_alimit_touch(t: &mut MTable, u: u64) {
+    if t.flags & MODEL_BITRAS != 0 {
+        let lim = u64::from(t.lenhint);
+        if u >= lim && (u & !lim.wrapping_sub(1)) < lim {
+            t.lenhint = (u + 1) as u32;
+        }
+    }
+}
+
 fn bad<T>(s: impl Into<String>) -> Result<T, BadIr> {
     Err(BadIr(s.into()))
 }
@@ -573,11 +583,8 @@ pub fn run_buf(ir: &TraceIr, m: &mut Model, v: &mut Vec<u64>) -> RunResult {
                     } else {
                         t.flags &= !rn_core::table::BITFARR;
                     }
-                } else if t.flags & MODEL_BITRAS != 0 {
-                    let lim = u64::from(t.lenhint);
-                    if u >= lim && (u & !lim.wrapping_sub(1)) < lim {
-                        t.lenhint = (u + 1) as u32;
-                    }
+                } else {
+                    model_alimit_touch(t, u);
                 }
                 0
             }
@@ -799,6 +806,18 @@ pub fn run_buf(ir: &TraceIr, m: &mut Model, v: &mut Vec<u64>) -> RunResult {
                     0
                 } else {
                     // N3b: `SETMT` stores the metatable word of the table (handles are the model's table words)
+                    // 5.4: the helper of `ipairs_end(t, k)` is `luaH_getint`, whose touch moves the array limit like the interpreter's `ipairs` step
+                    if cfg!(rustynail_lua54) && i.op == TOp::Lib && i.aux & 0xFF == lib::IPAIRS_END
+                    {
+                        if let Some(t) =
+                            va.checked_sub(1).and_then(|x| m.tables.get_mut(x as usize))
+                        {
+                            let u = vb.wrapping_sub(1);
+                            if u < t.array.len() as u64 {
+                                model_alimit_touch(t, u);
+                            }
+                        }
+                    }
                     if i.op == TOp::Lib && i.aux & 0xFF == lib::SETMT {
                         match va.checked_sub(1).and_then(|x| m.tables.get_mut(x as usize)) {
                             Some(t) => {

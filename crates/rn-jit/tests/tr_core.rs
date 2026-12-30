@@ -10372,6 +10372,29 @@ fn gfor_programs() {
     }
 }
 
+/// The array limit of 5.4 under traces (`tests/vm/tables_24_alimit_jit_ops.lua`: random `ipairs` loops that end inside the array, appends, `#t`
+/// of tables with holes): the interpreter's output and, in lockstep, the interpreter's `alimit` of every table (also runs on 5.5).
+#[test]
+fn alimit_ops_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_24_alimit_jit_ops.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut jobs = Vec::new();
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+        // (the emulator's model `#t` is the first border: the program's tables with holes need 5.4's `ATOUCH` rules, which it has)
+        if cfg!(rustynail_lua54) {
+            jobs.push(Job::new(&prog, trace).opts("+emurun +verify"));
+        }
+    }
+    // (5.5 picks a border in the hash part at random, from the string-hash seed: the same one for every job and the interpreter)
+    compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+}
+
 /// N3 stage 1: metamethods that are Lua closures (`__add` ... `__concat`, `__unm`, `__len`) are called from traces as inlined frames.
 /// The programs run with the interpreter's output in every mode (verify, exit storms, register eviction, emulator, GC stress 2, without
 /// the loop optimiser / forwarding, small budgets). Detector of the mutants `mm_flag_skip`, `mm_ctx_off`, `mm_ncalls_skip`
@@ -13786,9 +13809,8 @@ fn gfor_nest_stays_in_traces() {
             "n7_nest_hot [{trace}]: a head of the nests went Black / was re-recorded: {}",
             r.stats.line()
         );
-        // (5.4 records the call and `TFORPREP` only: the loop ends stay `LeaveLoop` side aborts)
         assert!(
-            cfg!(rustynail_lua54) || r.stats.side_installed >= 3,
+            r.stats.side_installed >= 3,
             "n7_nest_hot [{trace}]: no side trace behind the loop end: {}",
             r.stats.line()
         );
