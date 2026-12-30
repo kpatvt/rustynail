@@ -17196,9 +17196,11 @@ fn nr_retf_traces_are_installed() {
         mk("retf=0"),
     ]);
     assert!(r[0].1.ok && r[1].1.ok, "{}", r[0].1.stderr);
-    assert!(
+    // (5.4 pops only from a `RETURN0`, see `retf54_sift_program`)
+    assert_eq!(
         r[0].1.stats.retf >= 1,
-        "no RETF trace installed: {}",
+        cfg!(not(rustynail_lua54)),
+        "RETF trace installed: {}",
         r[0].1.stats.line()
     );
     assert_eq!(r[1].1.stats.retf, 0);
@@ -17215,8 +17217,8 @@ fn nr_retf_traces_are_installed() {
             .opts("+verify")
             .limits_s("retf=1,retfmax=1,lazyci=0,dynunroll=0")]);
         assert!(r[0].1.ok, "{p}: {}", r[0].1.stderr);
-        // (5.4 pops only from a loop family into a loop of the caller: these two programs have no such pop)
-        if cfg!(rustynail_lua54) && matches!(p, "n_retf_basic" | "n_retf_two_levels") {
+        // (5.4 pops only from a `RETURN0` of a loop family: these programs return results; `retf54_sift_program` has the 5.4 shape)
+        if cfg!(rustynail_lua54) {
             assert_eq!(r[0].1.stats.retf, 0, "{p}: {}", r[0].1.stats.line());
         } else {
             assert!(
@@ -17226,6 +17228,31 @@ fn nr_retf_traces_are_installed() {
             );
         }
     }
+}
+
+/// A side trace of a loop inside a callee that returns nothing pops into the caller's loop (`tests/vm/tables_26_retf_sift.lua`), on 5.4
+/// too: the interpreter's output in lockstep, under exit storms and GC stress, with a `RETF` trace installed.
+#[test]
+fn retf54_sift_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_26_retf_sift.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let lim = "retf=179,retfmax=1,lazyci=0,dynunroll=0";
+    let mut jobs = vec![Job::new(&prog, "always").opts("+verify").limits_s(lim)];
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+    }
+    let res = compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+    let (j, o) = &res[0];
+    assert!(
+        o.stats.retf >= 1,
+        "{}: no RETF trace: {}",
+        j.prog,
+        o.stats.line()
+    );
 }
 
 /// BUNDLE-N-B (N3a/N3b): the programs that need the recording to go on in the caller (types of the caller's registers, the caller's closure, two levels, caller loop
@@ -17272,12 +17299,8 @@ fn nr_n3_programs() {
             );
         }
         if cfg!(rustynail_lua54) {
-            // (5.4: only the pops of loop families into a loop of the caller)
-            assert!(
-                !matches!(p, "n_retf_continue" | "n_retf_untraced") || r[0].1.stats.retf >= 1,
-                "{p}: no RETF trace installed: {}",
-                r[0].1.stats.line()
-            );
+            // (5.4: these programs return results, which do not pop)
+            assert_eq!(r[0].1.stats.retf, 0, "{p}: {}", r[0].1.stats.line());
         } else if !matches!(
             p,
             "n_retf_upvalue_alias" | "n_retf_recursion" | "n_retf_relink2" | "n_retf_failafter"

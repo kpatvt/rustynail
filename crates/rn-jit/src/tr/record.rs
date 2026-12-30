@@ -13403,12 +13403,15 @@ impl Rec {
         if call_pc >= ccode.len() || ccode.as_ptr().wrapping_add(call_pc + 1) as usize != sp {
             return NO;
         }
-        // (5.4: only the side recordings of loop families pop, and only into a call inside a loop of the caller, or where `inner_ret`
-        // asks for it. Pops of function-entry families cost `corpus2/heldout/prototype_objects` 17 % more instructions, pops into a
-        // loop-free caller cost `awfy/list` 12 %; `programs/heapsort` gains 15 % from what is left)
+        // (5.4: only the side recordings of loop families pop, only from a `RETURN0` and only into a call inside a loop of the caller, or
+        // where `inner_ret` asks for it. Instructions lost with a wider rule: pops of function-entry families
+        // `corpus2/heldout/prototype_objects` +17 %, into a loop-free caller `awfy/list` +12 %, with a result
+        // `corpus2/heldout/stream_closures` +4 % and `dijkstra_routes` +2 %. `programs/heapsort` gains 15 % from what is left)
         if cfg!(rustynail_lua54)
             && !self.inner_ret_ok
-            && (self.cfg.fn_root || super::cache::enclosing_loop_head(ccode, call_pc).is_none())
+            && (self.cfg.fn_root
+                || op != OpCode::Return0
+                || super::cache::enclosing_loop_head(ccode, call_pc).is_none())
         {
             return NO;
         }
