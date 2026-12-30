@@ -255,6 +255,12 @@ pub const S77_PROGS: &[Prog] = &[
         src: include_str!("../../../../tests/vm/s121d_concat.lua"),
     },
     Prog {
+        name: "jit_concat_const",
+        small: true,
+        // `CONCAT` of constant strings folded by the recorder: the vm-corpus program
+        src: include_str!("../../../../tests/vm/jit_concat_const.lua"),
+    },
+    Prog {
         name: "s123f_cold",
         small: true,
         // section 123F (`t1exit` bit 3): the vm-corpus program, also compared with the reference there

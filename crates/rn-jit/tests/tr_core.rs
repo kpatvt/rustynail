@@ -6593,6 +6593,20 @@ fn s121d_concat_programs() {
     assert!(!res.is_empty());
 }
 
+/// `CONCAT` of constant strings, recorded as the constant result (tests/vm/jit_concat_const.lua): the pinned string across
+/// collections, GC stress, and the fold off (`RUSTYNAIL_CONCATFOLD=0`). Mutant `concat_fold_no_pin`.
+#[test]
+fn concat_const_programs() {
+    let mut jobs = Vec::new();
+    for trace in ["always", "on2", "on"] {
+        jobs.push(Job::new("jit_concat_const", trace));
+        jobs.push(Job::new("jit_concat_const", trace).env("RUSTYNAIL_GC_STRESS", "2"));
+        jobs.push(Job::new("jit_concat_const", trace).env("RUSTYNAIL_CONCATFOLD", "0"));
+    }
+    let res = compare(jobs);
+    assert!(!res.is_empty());
+}
+
 /// Section 123F (`t1exit` bit 3; tests/vm/s123f_cold.lua: integer / float arithmetic and comparisons with mixed operands in both
 /// orders and with constants, accumulators that turn float midway, call sites whose callee switches between Lua functions, light C
 /// functions, a `coroutine.wrap` function and `__call` tables): `t1exit` 7 (inline) / 15 (out of line), the trace modes, tier 1

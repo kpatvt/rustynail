@@ -6626,6 +6626,11 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "s121d_concat_programs")],
     },
     Row {
+        name: "concat_fold_no_pin",
+        owner: "CFOLD",
+        dets: &[d("tr_core", "concat_const_programs")],
+    },
+    Row {
         name: "t1cold_mixed_type",
         owner: "S123F",
         dets: &[d("tr_core", "s123f_cold_programs")],
