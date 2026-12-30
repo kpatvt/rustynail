@@ -2465,7 +2465,7 @@ impl Default for RecMemo {
 }
 
 /// 5.4: arrays up to this size record an append (`t[#t + 1] = v`) as the generic insertion, see [`Rec::array_set`].
-const APPEND_TSET_ASIZE: u32 = 16;
+const APPEND_TSET_ASIZE: u32 = 8;
 /// K5: how many instructions back [`Rec::slot_live`] looks for the access that proves a slot non-nil.
 const SLOT_LIVE_SCAN: usize = 400;
 
@@ -13363,11 +13363,10 @@ impl Rec {
     fn retf(&mut self, vm: &Vm<'_>, i: Instruction, op: OpCode) -> R<Option<usize>> {
         // (see `maybe_lazy_proto` at the end of the file)
         const NO: R<Option<usize>> = Ok(None);
-        if (cfg!(rustynail_lua54) && !self.inner_ret_ok)
-            || self.cfg.retfmax == 0
+        if self.cfg.retfmax == 0
             || self.seg_pops() + usize::from(!self.segs.is_empty()) > self.cfg.retfmax as usize
         {
-            return NO; // (5.4: wired and measured in C63, not kept: `programs/heapsort` +11.6 % instructions, see docs/JIT_PARKED.md)
+            return NO;
         }
         if self.pcall.is_some() || self.cur_depth != 0 || vm.cl.proto().is_vararg() {
             return NO;
@@ -13402,6 +13401,18 @@ impl Rec {
             return NO;
         };
         if call_pc >= ccode.len() || ccode.as_ptr().wrapping_add(call_pc + 1) as usize != sp {
+            return NO;
+        }
+        // (5.4: only the side recordings of loop families pop, only from a `RETURN0` and only into a call inside a loop of the caller, or
+        // where `inner_ret` asks for it. Instructions lost with a wider rule: pops of function-entry families
+        // `corpus2/heldout/prototype_objects` +17 %, into a loop-free caller `awfy/list` +12 %, with a result
+        // `corpus2/heldout/stream_closures` +4 % and `dijkstra_routes` +2 %. `programs/heapsort` gains 15 % from what is left)
+        if cfg!(rustynail_lua54)
+            && !self.inner_ret_ok
+            && (self.cfg.fn_root
+                || op != OpCode::Return0
+                || super::cache::enclosing_loop_head(ccode, call_pc).is_none())
+        {
             return NO;
         }
         let ci_ins = Instruction(ccode[call_pc]);
@@ -14889,12 +14900,14 @@ impl Rec {
             });
         }
         // N7: the end of a traversal is recorded by the side recordings of the root frame (the exit of the loop's trace lands on this
-        // `TFORCALL`, the recording continues behind the loop); a root recording keeps `LeaveLoop`. (5.5 only: 5.4's `alimit` touches
-        // of the interpreter's `get_int` are not modelled by the helper.)
+        // `TFORCALL`, the recording continues behind the loop); a root recording keeps `LeaveLoop`. (5.4: the helper of the `ipairs` end is
+        // `luaH_getint` itself, so it moves the array limit as the interpreter does; `next` never does.)
+        // (5.4: not the end of `next` in an unrolled loop of a root recording: `real/json_roundtrip` +2 % instructions)
         let can_end = self.cfg.gfor
             && ((self.cfg.side.is_some() && self.cur_depth == 0)
-                || (self.cfg.gfor_inl && self.unrolling()))
-            && !cfg!(rustynail_lua54);
+                || (self.cfg.gfor_inl
+                    && self.unrolling()
+                    && !(cfg!(rustynail_lua54) && is_next && self.cfg.side.is_none())));
         let d = self.cur_depth;
         let func_rel = self.frames[d].base_off + fslot;
         let top_rel = func_rel + 3; // the native's frame: function, state, control
@@ -15178,8 +15191,7 @@ impl Rec {
         let r = if ended {
             let can_end = self.cfg.gfor
                 && ((self.cfg.side.is_some() && depth == 0)
-                    || (self.cfg.gfor_inl && self.unrolling()))
-                && !cfg!(rustynail_lua54);
+                    || (self.cfg.gfor_inl && self.unrolling()));
             if can_end {
                 Ok(call_pc + 2)
             } else {
@@ -15210,8 +15222,7 @@ impl Rec {
         if ty == Ty::Nil {
             let can_end = self.cfg.gfor
                 && ((self.cfg.side.is_some() && self.cur_depth == 0)
-                    || (self.cfg.gfor_inl && self.unrolling()))
-                && !cfg!(rustynail_lua54);
+                    || (self.cfg.gfor_inl && self.unrolling()));
             return if can_end {
                 Ok(idx + 1)
             } else {

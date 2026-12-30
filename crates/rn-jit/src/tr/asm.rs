@@ -18658,9 +18658,10 @@ impl<'a> Cx<'a> {
             // already set (`ispow2realasize` true, the flag stays), anything else is the helper's. A power of two answers `h - 1` and
             // leaves the limit alone.
             self.push(Op::Bind(pop));
-            self.br(Cc::Lt, r, Src::Imm(2), slow_r);
+            let search = self.label();
+            self.br(Cc::Lt, r, Src::Imm(2), search);
             self.tlen_tag(t, r, -2);
-            self.br(Cc::Eq, 7, Src::Imm(0), slow_r);
+            self.br(Cc::Eq, 7, Src::Imm(0), search);
             self.ld(7, W::B1, rm(t, table::FLAGS as i32));
             self.push(Op::And(7, Src::Imm(i32::from(table::BITRAS))));
             self.br(Cc::Eq, 7, Src::Imm(0), slow_r);
@@ -18670,6 +18671,9 @@ impl<'a> Cx<'a> {
             self.push(Op::And(7, Src::V(r)));
             self.br(Cc::Eq, 7, Src::Imm(0), got);
             self.tlen_set_hint(t, r);
+            self.push(Op::Jmp(got));
+            self.push(Op::Bind(search));
+            self.tlen_search54(t, r, d, got, slow_r);
         }
         if !l54 {
             // hint 0 (constructor tables: `asize / 2` is the initial hint, 0 for one slot): the helper starts at limit 1, so slot 0 nil is a
@@ -18738,6 +18742,49 @@ impl<'a> Cx<'a> {
         }
         self.push(Op::Bind(slow));
         Some(done)
+    }
+
+    /// 5.4: `luaH_getn`'s `binsearch(t, 0, limit)` for `arr[limit-1]` nil and no border at `limit - 1` (`r` = `limit`, the answer is left in
+    /// `r`, then `got`). The helper moves the limit to the border when that is above half the array: only a `limit` whose border cannot be
+    /// (`limit - 1 <= asize / 2`, then the search is a pure read) is searched here, every other one goes to `slow` before anything is done.
+    /// Two more registers are borrowed (saved in their slot of the exit area).
+    #[cfg(rustynail_lua54)]
+    fn tlen_search54(&mut self, t: V, r: V, d: V, got: L, slow: L) {
+        let mut free = (0..7u8).filter(|&x| x != t && x != r && x != d);
+        let (Some(lo), Some(mid)) = (free.next(), free.next()) else {
+            self.push(Op::Jmp(slow));
+            return;
+        };
+        let gm = |x: V| area_m(exit_area::GPR + 8 * usize::from(x));
+        let (top, end, left) = (self.label(), self.label(), self.label());
+        self.ld(7, W::B4, rm(t, table::ASIZE as i32));
+        self.push(Op::SarI(7, 1));
+        self.push(Op::Add(7, Src::Imm(1)));
+        if !mutants::active("tlen_search54_bound_skip") {
+            self.br(Cc::Gt, r, Src::V(7), slow);
+        }
+        self.st(W::B8, gm(lo), Src::V(lo));
+        self.st(W::B8, gm(mid), Src::V(mid));
+        self.push(Op::Mov(lo, 0));
+        self.push(Op::Bind(top));
+        self.push(Op::MovR(7, r));
+        self.push(Op::Sub(7, Src::V(lo)));
+        self.br(Cc::Lt, 7, Src::Imm(2), end);
+        self.push(Op::MovR(mid, lo));
+        self.push(Op::Add(mid, Src::V(r)));
+        self.push(Op::SarI(mid, 1));
+        self.tlen_tag(t, mid, -1);
+        self.br(Cc::Eq, 7, Src::Imm(0), left);
+        self.push(Op::MovR(lo, mid));
+        self.push(Op::Jmp(top));
+        self.push(Op::Bind(left));
+        self.push(Op::MovR(r, mid));
+        self.push(Op::Jmp(top));
+        self.push(Op::Bind(end));
+        self.push(Op::MovR(r, lo));
+        self.ld(lo, W::B8, gm(lo));
+        self.ld(mid, W::B8, gm(mid));
+        self.push(Op::Jmp(got));
     }
 
     /// BUNDLE-M (`tnextinl` bit 1): the inline form of the traversal step `TNEXT` (`TableRef::next_hinted`, the helper `tnext_entry` does the same). The pseudo node

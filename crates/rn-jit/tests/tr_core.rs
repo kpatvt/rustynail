@@ -10372,6 +10372,29 @@ fn gfor_programs() {
     }
 }
 
+/// The array limit of 5.4 under traces (`tests/vm/tables_24_alimit_jit_ops.lua`: random `ipairs` loops that end inside the array, appends, `#t`
+/// of tables with holes): the interpreter's output and, in lockstep, the interpreter's `alimit` of every table (also runs on 5.5).
+#[test]
+fn alimit_ops_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_24_alimit_jit_ops.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut jobs = Vec::new();
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+        // (the emulator's model `#t` is the first border: the program's tables with holes need 5.4's `ATOUCH` rules, which it has)
+        if cfg!(rustynail_lua54) {
+            jobs.push(Job::new(&prog, trace).opts("+emurun +verify"));
+        }
+    }
+    // (5.5 picks a border in the hash part at random, from the string-hash seed: the same one for every job and the interpreter)
+    compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+}
+
 /// N3 stage 1: metamethods that are Lua closures (`__add` ... `__concat`, `__unm`, `__len`) are called from traces as inlined frames.
 /// The programs run with the interpreter's output in every mode (verify, exit storms, register eviction, emulator, GC stress 2, without
 /// the loop optimiser / forwarding, small budgets). Detector of the mutants `mm_flag_skip`, `mm_ctx_off`, `mm_ncalls_skip`
@@ -12877,6 +12900,26 @@ fn alimit_guard_programs() {
     }
 }
 
+/// 5.4: `#t` found by the inline binary search below the array limit (`tests/vm/tables_25_len54_search.lua`), against the interpreter in every
+/// mode. Detector of the mutant `tlen_search54_bound_skip` (5.4: a border above half of the array is the helper's, which moves the limit).
+#[test]
+fn len54_search_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_25_len54_search.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut jobs = Vec::new();
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+verify"));
+        jobs.push(Job::new(&prog, trace));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+        // (the emulator's model `#t` is the first border, which 5.4's limit does not give for a table with holes)
+    }
+    compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+}
+
 /// `table.move(t, f, e, d, t)` whose destination range grows the array: the recorder copies the values it read before the first store (a
 /// re-read after the `TSET` insertion read overwritten elements: the lockstep model aborted under `+verify`, jit-diff set `br` seeds 61 / 135 /
 /// 183). Mutant `tmove_no_preread` is the nearby one (pre-read dropped).
@@ -13787,9 +13830,8 @@ fn gfor_nest_stays_in_traces() {
             "n7_nest_hot [{trace}]: a head of the nests went Black / was re-recorded: {}",
             r.stats.line()
         );
-        // (5.4 records the call and `TFORPREP` only: the loop ends stay `LeaveLoop` side aborts)
         assert!(
-            cfg!(rustynail_lua54) || r.stats.side_installed >= 3,
+            r.stats.side_installed >= 3,
             "n7_nest_hot [{trace}]: no side trace behind the loop end: {}",
             r.stats.line()
         );
@@ -17175,22 +17217,13 @@ fn nr_retf_traces_are_installed() {
         mk("retf=0"),
     ]);
     assert!(r[0].1.ok && r[1].1.ok, "{}", r[0].1.stderr);
-    // RETF is inert under the 5.4 build (by design): no RETF trace is ever installed, the output is the same
-    let inert = cfg!(rustynail_lua54);
-    if inert {
-        assert_eq!(
-            r[0].1.stats.retf,
-            0,
-            "RETF is inert on 5.4: {}",
-            r[0].1.stats.line()
-        );
-    } else {
-        assert!(
-            r[0].1.stats.retf >= 1,
-            "no RETF trace installed: {}",
-            r[0].1.stats.line()
-        );
-    }
+    // (5.4 pops only from a `RETURN0`, see `retf54_sift_program`)
+    assert_eq!(
+        r[0].1.stats.retf >= 1,
+        cfg!(not(rustynail_lua54)),
+        "RETF trace installed: {}",
+        r[0].1.stats.line()
+    );
     assert_eq!(r[1].1.stats.retf, 0);
     assert_eq!(r[0].1.result, r[1].1.result);
     for p in [
@@ -17205,13 +17238,9 @@ fn nr_retf_traces_are_installed() {
             .opts("+verify")
             .limits_s("retf=1,retfmax=1,lazyci=0,dynunroll=0")]);
         assert!(r[0].1.ok, "{p}: {}", r[0].1.stderr);
-        if inert {
-            assert_eq!(
-                r[0].1.stats.retf,
-                0,
-                "{p}: RETF is inert on 5.4: {}",
-                r[0].1.stats.line()
-            );
+        // (5.4 pops only from a `RETURN0` of a loop family: these programs return results; `retf54_sift_program` has the 5.4 shape)
+        if cfg!(rustynail_lua54) {
+            assert_eq!(r[0].1.stats.retf, 0, "{p}: {}", r[0].1.stats.line());
         } else {
             assert!(
                 r[0].1.stats.retf >= 1,
@@ -17220,6 +17249,31 @@ fn nr_retf_traces_are_installed() {
             );
         }
     }
+}
+
+/// A side trace of a loop inside a callee that returns nothing pops into the caller's loop (`tests/vm/tables_26_retf_sift.lua`), on 5.4
+/// too: the interpreter's output in lockstep, under exit storms and GC stress, with a `RETF` trace installed.
+#[test]
+fn retf54_sift_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_26_retf_sift.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let lim = "retf=179,retfmax=1,lazyci=0,dynunroll=0";
+    let mut jobs = vec![Job::new(&prog, "always").opts("+verify").limits_s(lim)];
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+    }
+    let res = compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+    let (j, o) = &res[0];
+    assert!(
+        o.stats.retf >= 1,
+        "{}: no RETF trace: {}",
+        j.prog,
+        o.stats.line()
+    );
 }
 
 /// BUNDLE-N-B (N3a/N3b): the programs that need the recording to go on in the caller (types of the caller's registers, the caller's closure, two levels, caller loop
@@ -17266,13 +17320,8 @@ fn nr_n3_programs() {
             );
         }
         if cfg!(rustynail_lua54) {
-            // RETF is inert on 5.4 (by design): none installed, output equal to the knob-off run (checked above)
-            assert_eq!(
-                r[0].1.stats.retf,
-                0,
-                "{p}: RETF is inert on 5.4: {}",
-                r[0].1.stats.line()
-            );
+            // (5.4: these programs return results, which do not pop)
+            assert_eq!(r[0].1.stats.retf, 0, "{p}: {}", r[0].1.stats.line());
         } else if !matches!(
             p,
             "n_retf_upvalue_alias" | "n_retf_recursion" | "n_retf_relink2" | "n_retf_failafter"
