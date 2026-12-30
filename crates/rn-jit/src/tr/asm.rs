@@ -2353,6 +2353,65 @@ thread_local! {
     static FMT_STASH: std::cell::Cell<([rn_core::value::Value; 3], usize)> = const { std::cell::Cell::new(([rn_core::value::Value::NIL; 3], 0)) };
 }
 
+/// `LIB CONCAT`: `table.concat(t)` for a table without a metatable (see [`lib::CONCAT`]): 0 for anything else.
+///
+/// # Safety
+/// `args[0]` is a live table.
+unsafe fn tconcat_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) -> u64 {
+    // SAFETY: caller contract.
+    let t = unsafe { rn_core::table::TableRef::from_raw(args[0] as *mut rn_core::table::Table) };
+    if t.metatable().is_some() && !mutants::active("tconcat_mt_skip") {
+        return 0;
+    }
+    let n = t.len(&st.g().heap) as i64;
+    let mut out = STR_BUF.with(std::cell::Cell::take);
+    out.clear();
+    let mut ok = true;
+    // MUTANT `tconcat_last_skip`: the last element is left out
+    let n = if mutants::active("tconcat_last_skip") {
+        n - 1
+    } else {
+        n
+    };
+    for i in 1..=n {
+        // (the array part is read directly, as `tconcat` does; the rest by the raw lookup)
+        let v = match t.get_int_arr(i) {
+            Some(v) => v,
+            None => t.get_int(i),
+        };
+        if let Some(s) = v.as_string() {
+            let b = s.as_bytes();
+            if b.len() == 1 {
+                out.push(b[0]);
+            } else {
+                out.extend_from_slice(b);
+            }
+        } else if let Some(x) = v.as_number() {
+            rn_core::number::with_tostring(x, |b| out.extend_from_slice(b));
+        } else {
+            ok = false;
+            break;
+        }
+        if out.len() > lib::REP_MAX {
+            ok = false;
+            break;
+        }
+    }
+    // MUTANT `tconcat_kind_skip`: the result's length class is not compared with the recorded one
+    let r = if ok
+        && ((out.len() > rn_core::string::MAX_SHORT_LEN) == (fl & 2 != 0)
+            || mutants::active("tconcat_kind_skip"))
+    {
+        bytes_core(st, &out)
+    } else {
+        0
+    };
+    out.clear();
+    out.shrink_to(1 << 16);
+    STR_BUF.with(|c| c.set(out));
+    r
+}
+
 /// BUNDLE-C (`tfmt`): the values of the up to three operands of an `FMT` / `FMTX` op from the type fields of its flags (2 bits each from bit 4:
 /// 0 integer, 1 short string, 2 long string, 3 none), and their number; `max` > 0 limits it (the extended form reads two). `None` for a
 /// string operand that is not one.
@@ -3623,6 +3682,8 @@ pub unsafe fn lib_core(st: &mut rn_core::state::State, x: u32, args: [u64; 3]) -
             FMT_BUF.with(|c| c.set(out));
             r
         }
+        // SAFETY: caller contract: a live table (the trace's type guard)
+        lib::CONCAT => unsafe { tconcat_core(st, fl, args) },
         lib::GMATCH => unsafe { gmatch_core(st, fl, args) },
         lib::GMATCH_NEW => unsafe { gmatch_new_core(st, fl, args) },
         lib::ASIZE => {
@@ -18024,6 +18085,7 @@ impl<'a> Cx<'a> {
                     | lib::CHAR2
                     | lib::REP
                     | lib::TOSTR
+                    | lib::CONCAT
                     | lib::TONUM_BASE => 2,
                     lib::CHAR
                     | lib::STRMETH

@@ -634,8 +634,12 @@ pub fn jit_libfns() -> [usize; 2] {
     [tinsert as *const () as usize, tremove as *const () as usize]
 }
 
-/// BUNDLE-R: the addresses of `table.unpack` and `table.move`.
+/// BUNDLE-R: the addresses of `table.unpack`, `table.move` and `table.concat`.
 #[cfg(feature = "jit")]
-pub fn jit_libfns_ext() -> [usize; 2] {
-    [tunpack as *const () as usize, tmove as *const () as usize]
+pub fn jit_libfns_ext() -> [usize; 3] {
+    [
+        tunpack as *const () as usize,
+        tmove as *const () as usize,
+        tconcat as *const () as usize,
+    ]
 }

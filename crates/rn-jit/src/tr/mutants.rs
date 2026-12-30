@@ -796,6 +796,10 @@ pub const NAMES: &[&str] = &[
     "randinl_retry_skip",
     "randinl_tag_skip",
     "randinl_restore_skip",
+    // `libcall` bits 12 to 14
+    "tconcat_mt_skip",
+    "tconcat_last_skip",
+    "tconcat_kind_skip",
     "cleanup_third_dead",
     "cleanup_third_stale",
     // C39: `innerretry`
@@ -1976,7 +1980,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1283);
+        assert_eq!(NAMES.len(), 1286);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();

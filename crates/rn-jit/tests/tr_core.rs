@@ -15187,6 +15187,14 @@ fn tc_fmt_matrix() {
     assert!(!compare(ba_jobs("tc_fmt", &["tfmt=1", "tfmt=1,t1ccall=1", "tfmt=0"])).is_empty());
 }
 
+/// `libcall` bits 12 to 14 (`lc_lib2`): `table.concat(t)`, float / precision items of `string.format` and `string.char` of four or five codes, in every
+/// trace mode with verification, exit storms, budgets, GC stress and the emulator; the three bits on (the default) and off (the control).
+/// Mutants `tconcat_mt_skip`, `tconcat_last_skip`, `tconcat_kind_skip`, `tfmt_float_as_int`, `charn_guard_skip`.
+#[test]
+fn lc_lib2_matrix() {
+    assert!(!compare(ba_jobs("lc_lib2", &["", "libcall=4095"])).is_empty());
+}
+
 /// BUNDLE-H `libcall`: n-ary `string.char`, `math.random()`, `string.lower` / `upper` / `reverse` / `rep`, `type`, string compares on trace (`bh_lib`): the program
 /// in every trace mode with verification, exit storms, budgets, GC stress 1 and 2 in both collector modes, the stack-move stress and the emulator; the
 /// recorded calls alone (1), with the lean entries (3), with the inline forms (7), with `rep` (15), and off (the control).
