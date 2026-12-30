@@ -110,6 +110,10 @@ pub struct GcHeader {
     pub(crate) hash: std::cell::Cell<u32>,
 }
 
+/// The most constant strings traces can pin in one heap ([`Heap::jit_pin_str`]): they are never freed before the heap is.
+#[cfg(feature = "jit_trace")]
+const JSTR_CAP: usize = 256;
+
 impl GcHeader {
     /// Header for an object that does not use the spare bytes.
     #[inline]
@@ -449,6 +453,9 @@ pub struct GcState {
     /// collection the program does not ask for, so that when such a closure dies does not depend on where the collector's steps fall.
     #[cfg(feature = "jit_trace")]
     pub(crate) jroots: Vec<usize>,
+    /// Short strings a trace holds as constants of its own (a folded `CONCAT`): marked by every collection, at most [`JSTR_CAP`].
+    #[cfg(feature = "jit_trace")]
+    pub(crate) jstrs: Vec<usize>,
     /// Section 122B.1: a full collection (`collectgarbage("collect")`, an emergency, stress mode 1) is running: the trace roots are not marked.
     #[cfg(feature = "jit_trace")]
     pub(crate) jrelease: bool,
@@ -541,6 +548,8 @@ impl GcState {
             jdefer: false,
             #[cfg(feature = "jit_trace")]
             jroots: Vec::new(),
+            #[cfg(feature = "jit_trace")]
+            jstrs: Vec::new(),
             #[cfg(feature = "jit_trace")]
             jrelease: false,
             verify_steps: crate::env_cache::get("RUSTYNAIL_GC_VERIFY") == Some("1"),
@@ -1121,6 +1130,36 @@ impl Heap {
             self.gc.jroots.swap_remove(i);
         }
     }
+    /// Makes the interned short string of the bytes `b`, if there is one, a constant traces may embed: it is marked by every
+    /// collection from now on. Nothing is done without such a string or when [`JSTR_CAP`] strings are held already
+    /// ([`Heap::jit_pinnable_str`] answers the same from a read).
+    #[cfg(feature = "jit_trace")]
+    pub fn jit_pin_str(&mut self, b: &[u8]) {
+        let Some(s) = self.jit_pinnable_str(b) else {
+            return;
+        };
+        if !self.gc.jstrs.contains(&(s as usize)) {
+            // SAFETY: `s` is in the string table; nothing was allocated or swept since the probe.
+            unsafe { self.jit_revive(s) };
+            self.gc.jstrs.push(s as usize);
+        }
+    }
+    /// The string [`Heap::jit_pin_str`] would pin for the bytes `b` (at most 40 of them), or `None`. A read.
+    #[cfg(feature = "jit_trace")]
+    pub fn jit_pinnable_str(&self, b: &[u8]) -> Option<*mut crate::string::LuaString> {
+        let (_, s, _) = self.jit_str_probe(b);
+        let room = self.gc.jstrs.len() < JSTR_CAP || self.gc.jstrs.contains(&(s as usize));
+        (!s.is_null() && room).then_some(s)
+    }
+    /// The pinned constant strings, marked (by full collections too: a trace holds their addresses for as long as it lives).
+    #[cfg(feature = "jit_trace")]
+    fn mark_jit_strs(&mut self) {
+        for i in 0..self.gc.jstrs.len() {
+            let o = self.gc.jstrs[i] as *mut GcHeader;
+            // SAFETY: a string in `jstrs` was live when pinned and every collection since marked it.
+            unsafe { self.markobject(o) };
+        }
+    }
     /// Section 122B.1: the trace roots, marked (not by a full collection).
     #[cfg(feature = "jit_trace")]
     fn mark_jit_roots(&mut self) {
@@ -1306,7 +1345,10 @@ impl Heap {
         self.gc.marked = 0;
         roots(&mut Marker { heap: self });
         #[cfg(feature = "jit_trace")]
-        self.mark_jit_roots();
+        {
+            self.mark_jit_roots();
+            self.mark_jit_strs();
+        }
         self.markbeingfnz();
     }
 
@@ -2058,7 +2100,10 @@ impl Heap {
         self.gc.phase = GcPhase::Atomic;
         roots(&mut Marker { heap: self });
         #[cfg(feature = "jit_trace")]
-        self.mark_jit_roots();
+        {
+            self.mark_jit_roots();
+            self.mark_jit_strs();
+        }
         self.propagateall();
         self.remarkupvals();
         self.propagateall();

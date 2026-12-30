@@ -1548,6 +1548,7 @@ pub fn step(st: &mut State, ci: Ci, pc: *const u32, token: u64) -> RecStep {
         return RecStep::Leave;
     }
     let r = rec.on_step(st, ci, pc);
+    rec.pin_kstr(st);
     match r {
         Ok(Flow::Keep) => {
             rec.watch_new(st);
@@ -1773,6 +1774,12 @@ struct Pend {
     next: usize,
     /// The inline depth of the frame the next step belongs to (a `CALL` expects the callee, a `RETURN` the caller).
     depth: usize,
+}
+
+/// Is a `CONCAT` of constant strings recorded as the constant result? (`RUSTYNAIL_CONCATFOLD=0` turns it off, for the A/B.)
+fn concat_fold_on() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("RUSTYNAIL_CONCATFOLD").map_or(true, |v| v != "0"))
 }
 
 /// Read-only view of the frame being recorded (the innermost one).
@@ -2146,6 +2153,8 @@ struct Rec {
     uvk_known: Vec<(Ref, usize)>,
     /// Section 77.3: the addresses of the closures guarded by identity (watched while recording, registered at install).
     uvk_cl: Vec<usize>,
+    /// The result of a folded `CONCAT`, to be pinned behind the step ([`Rec::pin_kstr`]).
+    kstr_pin: Option<Vec<u8>>,
     /// Section 77.3: how many of `uvk_cl` are on the collector's watch list.
     uvk_watched: usize,
     /// Section 77.3: a read-only upvalue was read as a constant.
@@ -2887,6 +2896,7 @@ impl Rec {
             farr_clrs: Vec::new(),
             uvk_known: Vec::new(),
             uvk_cl: Vec::new(),
+            kstr_pin: None,
             uvk_watched: 0,
             uvk_used: false,
             rec_ret: None,
@@ -3094,6 +3104,7 @@ impl Rec {
                 farr_clrs: _,
                 uvk_known: _,
                 uvk_cl: _,
+                kstr_pin: _,
                 uvk_watched: _,
                 uvk_used: _,
                 rec_ret: _,
@@ -3461,6 +3472,7 @@ impl Rec {
         self.hdr_scan = 0;
         self.uvk_known.clear();
         self.uvk_cl.clear();
+        self.kstr_pin = None;
         self.uvk_watched = 0;
         self.uvk_used = false;
         self.side_group_ref.fill(None);
@@ -6143,6 +6155,16 @@ impl Rec {
     /// lockstep would then read freed memory, and a new table could reuse the address. The collector sets a flag when it
     /// frees a watched object ([`rn_core::gc::Heap::watch_object`]) and the next step aborts the recording (`DepFreed`, no
     /// penalty); nothing is kept alive, so the run's GC behaviour stays the interpreter's.
+    /// Pins the constant string a folded `CONCAT` of this step put into the IR (nothing was allocated or swept since it was found).
+    fn pin_kstr(&mut self, st: &mut State) {
+        if let Some(b) = self.kstr_pin.take() {
+            // MUTANT `concat_fold_no_pin`: nothing keeps the folded string alive
+            if !mutants::active("concat_fold_no_pin") {
+                st.heap().jit_pin_str(&b);
+            }
+        }
+    }
+
     fn watch_new(&mut self, st: &mut State) {
         if mutants::active("rec_no_watch") {
             return;
@@ -14670,6 +14692,35 @@ impl Rec {
                 return Err(self.nyi()); // an empty string: the interpreter returns another operand (its general path)
             }
             tl += l;
+        }
+        // constant strings in, constant string out (`"hello " .. "tweet"` behind an inlined call): the result is the interned
+        // string, so no helper call and no allocation. A string-table miss records the `CONCAT` as usual.
+        if tl <= rn_core::string::MAX_SHORT_LEN
+            && ops[..n].iter().all(|&(r, t)| {
+                t == Ty::ShrStr && TraceIr::is_ins(r) && self.b.ir.at(r).op == TOp::Kptr
+            })
+            && concat_fold_on()
+        {
+            let mut buf = [0u8; rn_core::string::MAX_SHORT_LEN];
+            let mut off = 0;
+            for j in 0..n {
+                let s = vm.slot(a + j).as_strref().ok_or(AbortReason::Diverge)?;
+                let b = s.get().as_bytes();
+                buf[off..off + b.len()].copy_from_slice(b);
+                off += b.len();
+            }
+            if let Some(found) = vm.st.g().heap.jit_pinnable_str(&buf[..off]) {
+                self.kstr_pin = Some(buf[..off].to_vec());
+                let k = self.b.ir.konst(KVal::Ptr(found as u64, PtrKind::Raw));
+                let r = self.b.emit(TOp::Kptr, Ty::ShrStr, k, NOREF, 0)?;
+                self.def(a, r);
+                // (the interpreter's `check_gc` behind the instruction, as for every `CONCAT`)
+                let a_root = self.frames[self.cur_depth].base_off + a;
+                for slot in a_root + 1..self.sm.len() {
+                    self.stale.insert(slot);
+                }
+                return Ok(idx + 1);
+            }
         }
         // (the model never holds a string's bytes: the lockstep takes the strings' addresses from the VM)
         let nconv = if self.cfg.cnum {

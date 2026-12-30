@@ -1703,6 +1703,8 @@ pub const NAMES: &[&str] = &[
     "coswitch_hook_skip",
     // section 121D: the fast path of the traces' number concatenation interns a result longer than 40 bytes as a short string
     "concat_fast_len",
+    // the recorder's folded `CONCAT` of constant strings does not pin its result
+    "concat_fold_no_pin",
     // section 123F (`t1exit` bit 3): tier 1's out-of-line mixed integer / float leaf reads the operand as the inline leaf's type
     "t1cold_mixed_type",
     // section 128V: the recorder's head questions are never asked (the step table's block-head bit taken as clear everywhere)
@@ -1976,7 +1978,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1283);
+        assert_eq!(NAMES.len(), 1284);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();
