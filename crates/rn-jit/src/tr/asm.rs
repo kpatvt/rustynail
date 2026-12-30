@@ -19722,6 +19722,19 @@ impl<'a> Cx<'a> {
                 self.ld(r2, W::B8, m2);
             }
             self.ld(r, W::B8, m1);
+            // the guard's exit restores from the state behind this instruction: the reloads placed after it and in front of the
+            // guard run on this path too
+            let (after, before) = if self.fal.ins.is_empty() {
+                (self.al.post(i).to_vec(), self.al.pre(i + 1).to_vec())
+            } else {
+                (
+                    self.fal.reloads_of(i, true),
+                    self.fal.reloads_of(i + 1, false),
+                )
+            };
+            for x in after.iter().chain(&before) {
+                self.reload(x);
+            }
             self.push(Op::Jmp(ge));
         }
         self.push(Op::Bind(slow_r));
