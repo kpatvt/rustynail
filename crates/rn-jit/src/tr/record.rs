@@ -2465,7 +2465,7 @@ impl Default for RecMemo {
 }
 
 /// 5.4: arrays up to this size record an append (`t[#t + 1] = v`) as the generic insertion, see [`Rec::array_set`].
-const APPEND_TSET_ASIZE: u32 = 16;
+const APPEND_TSET_ASIZE: u32 = 8;
 /// K5: how many instructions back [`Rec::slot_live`] looks for the access that proves a slot non-nil.
 const SLOT_LIVE_SCAN: usize = 400;
 
