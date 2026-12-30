@@ -359,6 +359,7 @@ pub const NAMES: &[&str] = &[
     "smi_old_skip",
     // the inline `#t` (trace `TLEN` and tier-1 `LEN`): previous-slot / next-slot / dummy-hash / (tier 1) metatable tests
     "tlen_inline_prev_skip",
+    "tlen_search54_bound_skip",
     "tlen_inline_next_skip",
     "tlen_inline_dummy_skip",
     "tlen_inline_mt_skip",
@@ -1991,7 +1992,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1294);
+        assert_eq!(NAMES.len(), 1295);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();

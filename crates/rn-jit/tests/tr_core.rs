@@ -12900,6 +12900,26 @@ fn alimit_guard_programs() {
     }
 }
 
+/// 5.4: `#t` found by the inline binary search below the array limit (`tests/vm/tables_25_len54_search.lua`), against the interpreter in every
+/// mode. Detector of the mutant `tlen_search54_bound_skip` (5.4: a border above half of the array is the helper's, which moves the limit).
+#[test]
+fn len54_search_program() {
+    let prog = format!(
+        "@{}/../../tests/vm/tables_25_len54_search.lua",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut jobs = Vec::new();
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new(&prog, trace).opts("+verify"));
+        jobs.push(Job::new(&prog, trace));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=3 +verify"));
+        jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
+        jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
+        // (the emulator's model `#t` is the first border, which 5.4's limit does not give for a table with holes)
+    }
+    compare(jobs.into_iter().map(|j| j.seed(0)).collect());
+}
+
 /// `table.move(t, f, e, d, t)` whose destination range grows the array: the recorder copies the values it read before the first store (a
 /// re-read after the `TSET` insertion read overwritten elements: the lockstep model aborted under `+verify`, jit-diff set `br` seeds 61 / 135 /
 /// 183). Mutant `tmove_no_preread` is the nearby one (pre-read dropped).

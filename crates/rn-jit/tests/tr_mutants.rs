@@ -1868,6 +1868,11 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "setmt_programs")],
     },
     Row {
+        name: "tlen_search54_bound_skip",
+        owner: "C63",
+        dets: &[d("tr_core", "len54_search_program")],
+    },
+    Row {
         name: "tlen_inline_prev_skip",
         owner: "A2",
         dets: &[d("tr_core", "tlen_inline_programs")],
@@ -6980,6 +6985,7 @@ const V54_ONLY: &[&str] = &[
     "atouch_skip",
     "atouch_hoisted",
     "atouch_guard_skip",
+    "tlen_search54_bound_skip",
     "forloop54_no_ctl_copy",
     "alimit_touch",
     "tfor54_no_ctl_copy",
