@@ -1965,7 +1965,6 @@ unsafe fn set_int_dummy(
 thread_local! {
     pub(crate) static NO_FAST_GROWTH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
-#[cfg_attr(rustynail_lua54, allow(dead_code))]
 #[inline(always)]
 fn fast_growth() -> bool {
     #[cfg(test)]
@@ -2109,6 +2108,14 @@ unsafe fn resize(
 unsafe fn rehash(heap: &mut Heap, t: *mut Table, ek: &Value) -> Result<(), TableError> {
     // SAFETY: valid table.
     unsafe {
+        if let Some(i) = ek.as_int() {
+            let k = arrayindex(i);
+            if k != 0 && k == (*t).asize.wrapping_add(1) && fast_growth() {
+                if let Some(r) = rehash_append(heap, t, k) {
+                    return r;
+                }
+            }
+        }
         let mut ct = Counters {
             total: 0,
             na: 0,
@@ -2167,7 +2174,7 @@ unsafe fn rehash_dummy_int(heap: &mut Heap, t: *mut Table, k: u32) -> Result<(),
     }
 }
 
-#[cfg(all(not(rustynail_lua54), target_arch = "x86_64"))]
+#[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
 unsafe fn array_dense_avx2(tags: *const u8, n: usize) -> bool {
     use core::arch::x86_64::*;
@@ -2212,7 +2219,6 @@ unsafe fn array_dense_avx2(tags: *const u8, n: usize) -> bool {
 }
 
 /// Is every slot of the array part non-nil (`asize` tag bytes at `array + 4`, AVX2 or 8 at a time)?
-#[cfg(not(rustynail_lua54))]
 #[inline]
 unsafe fn array_dense(t: *const Table) -> bool {
     // SAFETY: T1: the `asize` tag bytes follow the hint.
@@ -2265,7 +2271,9 @@ unsafe fn array_dense(t: *const Table) -> bool {
 /// stays `k` (`computesizes` sets it to the `a` at the optimum). The hash part then gets `total - na = live nodes` entries
 /// (`total = 1 + asize + live`), plus a quarter when a node with an empty value was seen (the dummy node counts as one). No
 /// `Counters`, no `nums`: the same `resize(P, nsize)`. `None`: the preconditions do not hold, use the generic count.
-#[cfg(not(rustynail_lua54))]
+///
+/// 5.4: the same `P` (`computesizes` keeps the largest `2^i` with more than half of `1..2^i` in use: `k > P / 2`, and `2P` has
+/// `k <= P`), the hash part holds exactly the live nodes (5.4 counts no deleted entry), and `rehash` runs `setlimittosize` first.
 #[inline]
 unsafe fn rehash_append(heap: &mut Heap, t: *mut Table, k: u32) -> Option<Result<(), TableError>> {
     // SAFETY: valid table.
@@ -2290,13 +2298,20 @@ unsafe fn rehash_append(heap: &mut Heap, t: *mut Table, k: u32) -> Option<Result
             return None;
         }
         let mut nsize = live;
-        if deleted {
+        if deleted && !cfg!(rustynail_lua54) {
             nsize += nsize >> 2;
         }
         let p = 1u32 << ceillog2(k);
         #[cfg(feature = "grow_check")]
         grow_check_decision(t, k as i64, p, nsize);
-        if live == 1 && (*t).lsizenode == 0 && !isdummy(t) && p as u64 <= MAXASIZE {
+        #[cfg(rustynail_lua54)]
+        setlimittosize(t);
+        if !cfg!(rustynail_lua54)
+            && live == 1
+            && (*t).lsizenode == 0
+            && !isdummy(t)
+            && p as u64 <= MAXASIZE
+        {
             // 215BX: a one-node hash part with a live node: `resize` would rebuild it as the same one node (a part below 8 nodes has no
             // `lastfree` and no layout id, one node has no collision, no dead entry is dropped): only the array part changes
             return Some(grow_array_part(heap, t, (*t).asize, p));
@@ -2422,7 +2437,9 @@ unsafe fn newkey(
 /// `total - na = 0` and `0 + 0 >> 2 = 0`: the new hash size is 0 and the hash part (the dummy) is unchanged. The key then lies in
 /// `1..=P`, so `newcheckedkey` stores it in the array part. `None`: preconditions not met (other key, non-dummy hash part, a nil slot
 /// in the array part, size beyond the limit): the generic path runs. `Some(Err)`: allocation failed, the table is intact.
-#[cfg(not(rustynail_lua54))]
+///
+/// 5.4: `luaH_newkey` finds no free position in the dummy node and calls `rehash`: `setlimittosize`, the same count and the same
+/// `P` (see [`rehash_append`]), hash size 0, `luaH_resize` sets `alimit = P` (the real size), then the key is stored in the array.
 #[inline(always)]
 unsafe fn grow_append_int(
     heap: &mut Heap,
@@ -2459,13 +2476,16 @@ unsafe fn grow_append_int(
         #[cfg(feature = "grow_check")]
         grow_check_decision(t, i, p, 0);
         let fill_from = if k == asize.wrapping_add(1) { k } else { asize };
+        // (5.4: `rehash` has already set the limit to the size when the allocation fails)
+        #[cfg(rustynail_lua54)]
+        setlimittosize(t);
         let newarray = match resizearray(heap, t, asize, p) {
             Ok(a) => a,
             Err(e) => return Some(Err(e)),
         };
         (*t).array = newarray;
         (*t).asize = p;
-        *lenhint(t) = p / 2;
+        *lenhint(t) = grown_hint(p);
         fill_empty(t, fill_from, p);
         arr_set(t, k as usize - 1, value);
         if fill_from == asize || value.tag() == LUA_VNUMFLT {
@@ -2477,7 +2497,6 @@ unsafe fn grow_append_int(
     }
 }
 
-#[cfg(not(rustynail_lua54))]
 #[inline(always)]
 unsafe fn grow_append(
     heap: &mut Heap,
@@ -2490,7 +2509,6 @@ unsafe fn grow_append(
 }
 
 /// [`grow_append`] out of line, for [`newkey`] (which stays as small as it was for the other key types).
-#[cfg(not(rustynail_lua54))]
 #[inline(never)]
 unsafe fn grow_append_nk(
     heap: &mut Heap,
@@ -2501,32 +2519,20 @@ unsafe fn grow_append_nk(
     // SAFETY: as `grow_append`.
     unsafe { grow_append(heap, t, key, value) }
 }
-#[cfg(rustynail_lua54)]
+/// The length hint of an array part that `luaH_resize` just grew to `p` slots (5.4: `alimit`, the real size).
 #[inline(always)]
-unsafe fn grow_append_int(
-    _heap: &mut Heap,
-    _t: *mut Table,
-    _key: i64,
-    _value: &Value,
-) -> Option<Result<(), TableError>> {
-    None
-}
-
-#[cfg(rustynail_lua54)]
-#[inline(always)]
-unsafe fn grow_append_nk(
-    _heap: &mut Heap,
-    _t: *mut Table,
-    _key: &Value,
-    _value: &Value,
-) -> Option<Result<(), TableError>> {
-    None
+const fn grown_hint(p: u32) -> u32 {
+    if cfg!(rustynail_lua54) {
+        p
+    } else {
+        p / 2
+    }
 }
 
 /// Section 215BX: the array part of `t` (`asize` slots, the hash part untouched) grows to `p > asize` slots with empty new slots: the
 /// array half of `luaH_resize` (the `bf` path of [`resize`]); the allocation order and the failure behaviour (`t` intact) are those of
 /// `resizearray`.
-#[cfg(not(rustynail_lua54))]
+#[cfg_attr(rustynail_lua54, allow(dead_code))]
 #[inline(always)]
 unsafe fn grow_array_part(
     heap: &mut Heap,
@@ -2539,7 +2545,7 @@ unsafe fn grow_array_part(
         let newarray = resizearray(heap, t, asize, p)?;
         (*t).array = newarray;
         (*t).asize = p;
-        *lenhint(t) = p / 2;
+        *lenhint(t) = grown_hint(p);
         fill_empty(t, asize, p);
         farr_grant(t, asize, p);
         Ok(())
@@ -2547,7 +2553,7 @@ unsafe fn grow_array_part(
 }
 
 /// `grow_check`: the reference decision (`rehash` of the generic path) of the state before the step is `(P, 0)`.
-#[cfg(all(feature = "grow_check", not(rustynail_lua54)))]
+#[cfg(feature = "grow_check")]
 #[inline(never)]
 unsafe fn grow_check_decision(t: *const Table, key: i64, p: u32, hsize: u32) {
     // SAFETY: T1/T2.
@@ -2563,7 +2569,7 @@ unsafe fn grow_check_decision(t: *const Table, key: i64, p: u32, hsize: u32) {
         numusearray(t, &mut ct);
         let asize = computesizes(&mut ct);
         let mut nsize = ct.total - ct.na;
-        if ct.deleted {
+        if ct.deleted && !cfg!(rustynail_lua54) {
             nsize += nsize >> 2;
         }
         assert_eq!(
@@ -2575,11 +2581,13 @@ unsafe fn grow_check_decision(t: *const Table, key: i64, p: u32, hsize: u32) {
 }
 
 /// `grow_check`: the layout after the step.
-#[cfg(all(feature = "grow_check", not(rustynail_lua54)))]
+#[cfg(feature = "grow_check")]
 unsafe fn grow_check_after(t: *const Table, k: u32, p: u32) {
     // SAFETY: T1.
     unsafe {
-        assert!(isdummy(t) && (*t).asize == p && *lenhint(t) == p / 2);
+        assert!(isdummy(t) && (*t).asize == p && *lenhint(t) == grown_hint(p));
+        #[cfg(rustynail_lua54)]
+        assert!((*t).flags & BITRAS == 0);
         for j in 0..p as usize {
             assert_eq!(arr_empty(t, j), j >= k as usize, "grow_append: layout");
         }
@@ -2611,18 +2619,6 @@ fn mut_grow(bit: u8) -> bool {
     }
 }
 
-#[cfg(rustynail_lua54)]
-#[allow(dead_code)]
-#[inline(always)]
-unsafe fn grow_append(
-    _heap: &mut Heap,
-    _t: *mut Table,
-    _key: &Value,
-    _value: &Value,
-) -> Option<Result<(), TableError>> {
-    None
-}
-
 /// L2: the two growth steps of a fresh object table (`setmetatable({}, C)` followed by `self.x = ..`, `self.y = ..`) without the
 /// general `newkey` -> `rehash` -> `resize_hash` -> `newcheckedkey` chain: a table without an array part whose hash part is the
 /// dummy node (the first key: one node) or one node holding a live non-integer key other than `key` (the second key: two nodes).
@@ -2644,7 +2640,7 @@ unsafe fn insert_small(
     // SAFETY: caller contract; `setnodevector` writes `node` / `lsizenode` only after its allocation succeeded; the old one-node
     // vector is read before and freed after.
     unsafe {
-        if cfg!(rustynail_lua54) || !fast_growth() || (*t).asize != 0 || insert_small_off() {
+        if !fast_growth() || (*t).asize != 0 || insert_small_off() {
             return None;
         }
         let kv = Value::string(key);
@@ -3278,6 +3274,23 @@ impl Table {
 
 impl TableRef {
     // ---- inspection ---------------------------------------------------------------------------
+
+    /// Test only: the length hint of the array part (5.4: `alimit`, with `BITRAS` in bit 32), 0 without an array part.
+    #[cfg(test)]
+    pub(crate) fn limit_image(self) -> u64 {
+        // SAFETY: handle invariant; T1 (the hint slot exists when `asize > 0`).
+        unsafe {
+            let t = self.as_ptr();
+            if (*t).asize == 0 {
+                return 0;
+            }
+            #[cfg(rustynail_lua54)]
+            let ras = u64::from((*t).flags & BITRAS != 0) << 32;
+            #[cfg(not(rustynail_lua54))]
+            let ras = 0;
+            u64::from(*lenhint(t)) | ras
+        }
+    }
 
     /// Size of the array part.
     pub fn array_size(self) -> u32 {

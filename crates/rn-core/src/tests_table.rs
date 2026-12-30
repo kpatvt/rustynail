@@ -434,7 +434,7 @@ fn fingerprint(
     h: &Heap,
 ) -> (
     u32,
-    u32,
+    u64,
     usize,
     u8,
     crate::table::HashImage,
@@ -454,9 +454,11 @@ fn fingerprint(
         order.push((kb, nv.as_int().unwrap_or(-1)));
         k = nk;
     }
+    // (before `len`, which moves the 5.4 limit)
+    let limit = t.limit_image();
     (
         t.array_size(),
-        0,
+        limit,
         t.hash_size(),
         t.lsizenode(),
         t.hash_image(),
