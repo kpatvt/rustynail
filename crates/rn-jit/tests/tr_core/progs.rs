@@ -14124,7 +14124,7 @@ print(table.concat(out, "\n"))
         name: "lc_pat",
         small: true,
         src: r####"
--- `libcall` pattern calls: `string.gsub` with a string replacement.
+-- `libcall` pattern calls: `string.gsub` with a string replacement, `string.match` with several captures.
 local out = {}
 local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
 local gsub = string.gsub
@@ -14153,6 +14153,30 @@ local function tail(s) return (gsub(s, "a", "o")) end
 local function tail2(s) return gsub(s, "a", "o") end
 local function g4(n) local acc = 0 for i = 1, n do acc = acc + #tail("banana") local s, c = tail2("banana") acc = acc + #s + c end return acc end
 P(g4(300))
+-- several captures: strings and positions, fewer and more results than captures, no match, long captures, a pattern that changes
+local lines = { "k=v", "alpha = 12", "none", "  x=y  ", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ=a long right hand side of more than forty bytes", "=", "" }
+local match = string.match
+local function m1(n) local acc, t = 0, {} for i = 1, n do local s = lines[i % #lines + 1]
+  local k, v = s:match("(%w+)%s*=%s*(.*)") local a = s:match("(%w)(%w)") local b, c, d, e = match(s, "()(%w*)()") local f, g = match(s, "^(%s*)(.-)%s*$", 2)
+  match(s, "(%w)(=)") local h, j, l, m = s:match("(%w+)(%s*)(=)")
+  local r = table.concat({ tostring(k), tostring(v), tostring(a), tostring(b), tostring(c), tostring(d), tostring(e), tostring(f), tostring(g), tostring(h), tostring(j), tostring(l), tostring(m) }, "|")
+  acc = acc + #r if i % 31 < 8 then t[#t + 1] = r end end return acc, table.concat(t, "\n") end
+P(m1(600))
+local function m2(n) local acc = 0 for i = 1, n do local p = (i % 5 == 0) and "()(%d)" or "(%d)(%d)" if i % 11 == 0 then p = "(%d)()" end local x, y = match("ab 4567", p) acc = acc + #tostring(x) + 10 * #tostring(y) + (tonumber(x) or 0) end return acc end
+P(m2(500))
+-- the pattern read from a table (no branch): positions become strings, the number of captures changes, the match fails
+local function m6(n) local ps = {} for i = 1, n do ps[i] = "(%d)(%d)" end for i = 250, n do ps[i] = ({ "()(%d)", "(%d)()", "(%d)(%d)(%d)", "(x)(y)" })[i % 4 + 1] end
+  local t = {} for i = 1, n do local a, b, c = match("ab 4567", ps[i]) if i % 7 == 0 or i > 250 then t[#t + 1] = tostring(a) .. math.type(tonumber(a) or 0.5) .. tostring(b) .. tostring(c) end end return table.concat(t, ";") end
+P(m6(400))
+local function m3(s) return s:match("(%a+) (%a+)") end
+local function m4(n) local acc = 0 for i = 1, n do local a, b = m3("hello world") local c, d = m3("x") acc = acc + #a + #b + (c and 1 or 0) + (d and 1 or 0) end return acc end
+P(m4(300))
+local function m5(n) local acc = 0 for i = 1, n do local y, m, d, h, mi, se, a1, a2, a3, a4, a5, a6, a7 = ("2024-03-05 12:34:56 a b c d e f g"):match("(%d+)-(%d+)-(%d+) (%d+):(%d+):(%d+) (%a) (%a) (%a) (%a) (%a) (%a) (%a)") acc = acc + y + m + d + h + mi + se + #a1 + #a7 end return acc end
+P(m5(300))
+for _, bad in ipairs { "(%d)(", "(%d)(%2)", "(.)(.)%" } do
+  local ps = {} for i = 1, 300 do ps[i] = i > 200 and bad or "(%d)(%d)" end
+  P(pcall(function() local acc = 0 for i = 1, 300 do local a, b = match("12", ps[i]) acc = acc + a + b end return acc end))
+end
 print(table.concat(out, "\n"))
 "####,
     },

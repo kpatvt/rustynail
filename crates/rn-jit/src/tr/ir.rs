@@ -716,6 +716,19 @@ pub mod lib {
     /// (flag bit 4: long). The result (flag bit 1: long) is the new string, or `s` itself when nothing was replaced; 0 for a pattern or
     /// replacement error, a result above [`REP_MAX`] bytes or of the other length class, or a collector step due. Reads strings only.
     pub const GSUB: u32 = 39;
+    /// `string.match(s, p, init)` whose pattern has two to [`MATCH_CAPS`] captures: operands as [`FINDM`]. The captures' spans are
+    /// left for the [`MATCHCAP`] ops that follow; 1 = no match, else [`matchn_code`] of the number of captures and which of them are
+    /// positions, 0 for anything else (a pattern error, another number of captures than two or more, a string of 2^31 bytes or more).
+    pub const MATCHN: u32 = 40;
+    /// Capture `b` (a constant) of the [`MATCHN`] right before it (`a` = its result): `end << 32 | (start + 1)` of a string capture,
+    /// `1 << 63 | position` of a position capture.
+    pub const MATCHCAP: u32 = 41;
+    /// Most captures [`MATCHN`] takes.
+    pub const MATCH_CAPS: usize = 16;
+    /// The result of [`MATCHN`] for `n` captures, bit `i` of `positions` set when capture `i` is a position.
+    pub fn matchn_code(n: usize, positions: u32) -> u64 {
+        2 + n as u64 + 64 * u64::from(positions)
+    }
     /// The names `TYPENAME` produces, by index.
     pub const TYPENAMES: [&str; 10] = [
         "nil", "boolean", "number", "string", "table", "function", "thread", "userdata", "integer",

@@ -15217,7 +15217,7 @@ fn lc_kstr_matrix() {
 
 /// `libcall` bits 15 and up (`lc_pat`): the pattern calls, against the reference in every trace mode with verification, exit storms,
 /// budgets, GC stress and the emulator; the bits on (the default) and off (the control).
-/// Mutants `gsub_max_one`, `gsub_kind_skip`, `gsub_unchanged_pat`.
+/// Mutants `gsub_max_one`, `gsub_kind_skip`, `gsub_unchanged_pat`, `matchcap_first`, `matchn_outcome_skip`.
 #[test]
 fn lc_pat_matrix() {
     assert!(!compare(ba_jobs("lc_pat", &["", "libcall=32767"])).is_empty());

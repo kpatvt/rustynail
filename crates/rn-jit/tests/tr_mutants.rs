@@ -3587,6 +3587,16 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "lc_pat_matrix")],
     },
     Row {
+        name: "matchcap_first",
+        owner: "BUNDLE-N",
+        dets: &[d("tr_core", "lc_pat_matrix")],
+    },
+    Row {
+        name: "matchn_outcome_skip",
+        owner: "BUNDLE-N",
+        dets: &[d("tr_core", "lc_pat_matrix")],
+    },
+    Row {
         name: "tfmt_float_as_int",
         owner: "BUNDLE-N",
         dets: &[d("tr_core", "lc_lib2_matrix")],
