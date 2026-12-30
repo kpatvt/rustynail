@@ -3,7 +3,6 @@
 //! API with the rn-core mutants applied (`apply_vm_mutants`) and adds the accounting of dead tables, so that it is the detector of
 //! `coalloc_free_hdr`, `coalloc_moveout_count` and `coalloc_lastfree_off`. 5.5 only: the 5.4 build keeps the two-step tables.
 #![cfg(feature = "trace")]
-#![cfg(not(rustynail_lua54))]
 
 use rn_core::heap::Heap;
 use rn_core::table::TableRef;
