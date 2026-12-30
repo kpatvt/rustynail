@@ -14891,9 +14891,12 @@ impl Rec {
         // N7: the end of a traversal is recorded by the side recordings of the root frame (the exit of the loop's trace lands on this
         // `TFORCALL`, the recording continues behind the loop); a root recording keeps `LeaveLoop`. (5.4: the helper of the `ipairs` end is
         // `luaH_getint` itself, so it moves the array limit as the interpreter does; `next` never does.)
+        // (5.4: not the end of `next` in an unrolled loop of a root recording: `real/json_roundtrip` +2 % instructions)
         let can_end = self.cfg.gfor
             && ((self.cfg.side.is_some() && self.cur_depth == 0)
-                || (self.cfg.gfor_inl && self.unrolling()));
+                || (self.cfg.gfor_inl
+                    && self.unrolling()
+                    && !(cfg!(rustynail_lua54) && is_next && self.cfg.side.is_none())));
         let d = self.cur_depth;
         let func_rel = self.frames[d].base_off + fslot;
         let top_rel = func_rel + 3; // the native's frame: function, state, control
