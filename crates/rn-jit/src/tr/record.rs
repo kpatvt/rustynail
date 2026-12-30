@@ -13363,11 +13363,10 @@ impl Rec {
     fn retf(&mut self, vm: &Vm<'_>, i: Instruction, op: OpCode) -> R<Option<usize>> {
         // (see `maybe_lazy_proto` at the end of the file)
         const NO: R<Option<usize>> = Ok(None);
-        if (cfg!(rustynail_lua54) && !self.inner_ret_ok)
-            || self.cfg.retfmax == 0
+        if self.cfg.retfmax == 0
             || self.seg_pops() + usize::from(!self.segs.is_empty()) > self.cfg.retfmax as usize
         {
-            return NO; // (5.4: wired and measured in C63, not kept: `programs/heapsort` +11.6 % instructions, see docs/JIT_PARKED.md)
+            return NO;
         }
         if self.pcall.is_some() || self.cur_depth != 0 || vm.cl.proto().is_vararg() {
             return NO;
@@ -13402,6 +13401,15 @@ impl Rec {
             return NO;
         };
         if call_pc >= ccode.len() || ccode.as_ptr().wrapping_add(call_pc + 1) as usize != sp {
+            return NO;
+        }
+        // (5.4: only the side recordings of loop families pop, and only into a call inside a loop of the caller, or where `inner_ret`
+        // asks for it. Pops of function-entry families cost `corpus2/heldout/prototype_objects` 17 % more instructions, pops into a
+        // loop-free caller cost `awfy/list` 12 %; `programs/heapsort` gains 15 % from what is left)
+        if cfg!(rustynail_lua54)
+            && !self.inner_ret_ok
+            && (self.cfg.fn_root || super::cache::enclosing_loop_head(ccode, call_pc).is_none())
+        {
             return NO;
         }
         let ci_ins = Instruction(ccode[call_pc]);

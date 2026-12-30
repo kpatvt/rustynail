@@ -17196,22 +17196,11 @@ fn nr_retf_traces_are_installed() {
         mk("retf=0"),
     ]);
     assert!(r[0].1.ok && r[1].1.ok, "{}", r[0].1.stderr);
-    // RETF is inert under the 5.4 build (by design): no RETF trace is ever installed, the output is the same
-    let inert = cfg!(rustynail_lua54);
-    if inert {
-        assert_eq!(
-            r[0].1.stats.retf,
-            0,
-            "RETF is inert on 5.4: {}",
-            r[0].1.stats.line()
-        );
-    } else {
-        assert!(
-            r[0].1.stats.retf >= 1,
-            "no RETF trace installed: {}",
-            r[0].1.stats.line()
-        );
-    }
+    assert!(
+        r[0].1.stats.retf >= 1,
+        "no RETF trace installed: {}",
+        r[0].1.stats.line()
+    );
     assert_eq!(r[1].1.stats.retf, 0);
     assert_eq!(r[0].1.result, r[1].1.result);
     for p in [
@@ -17226,13 +17215,9 @@ fn nr_retf_traces_are_installed() {
             .opts("+verify")
             .limits_s("retf=1,retfmax=1,lazyci=0,dynunroll=0")]);
         assert!(r[0].1.ok, "{p}: {}", r[0].1.stderr);
-        if inert {
-            assert_eq!(
-                r[0].1.stats.retf,
-                0,
-                "{p}: RETF is inert on 5.4: {}",
-                r[0].1.stats.line()
-            );
+        // (5.4 pops only from a loop family into a loop of the caller: these two programs have no such pop)
+        if cfg!(rustynail_lua54) && matches!(p, "n_retf_basic" | "n_retf_two_levels") {
+            assert_eq!(r[0].1.stats.retf, 0, "{p}: {}", r[0].1.stats.line());
         } else {
             assert!(
                 r[0].1.stats.retf >= 1,
@@ -17287,11 +17272,10 @@ fn nr_n3_programs() {
             );
         }
         if cfg!(rustynail_lua54) {
-            // RETF is inert on 5.4 (by design): none installed, output equal to the knob-off run (checked above)
-            assert_eq!(
-                r[0].1.stats.retf,
-                0,
-                "{p}: RETF is inert on 5.4: {}",
+            // (5.4: only the pops of loop families into a loop of the caller)
+            assert!(
+                !matches!(p, "n_retf_continue" | "n_retf_untraced") || r[0].1.stats.retf >= 1,
+                "{p}: no RETF trace installed: {}",
                 r[0].1.stats.line()
             );
         } else if !matches!(
