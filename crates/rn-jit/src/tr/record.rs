@@ -1562,6 +1562,8 @@ pub fn step(st: &mut State, ci: Ci, pc: *const u32, token: u64) -> RecStep {
             // section 116.2: an object the collector freed during the recording (kept allocated until `unwatch_all`) must not be a constant
             // of the trace: a closure held by identity or any pointer constant
             let dead = quar_hit(st.heap().quarantined(), &rec.uvk_cl, &done.ir.k);
+            // read before `unwatch_all`, which frees the quarantined tables of `tabs`
+            let atg_flipped = rec.atg_flipped();
             st.heap().unwatch_all();
             if dead {
                 finish_with(token, RecOutcome::Aborted(AbortReason::DepFreed));
@@ -1573,7 +1575,7 @@ pub fn step(st: &mut State, ci: Ci, pc: *const u32, token: u64) -> RecStep {
             if rec.modk_var && !mutants::active("modk_variant_ok") {
                 NOMODK.with(|n| n.borrow_mut().insert((rec.entry_proto, rec.head)));
                 finish_with(token, RecOutcome::Aborted(AbortReason::ModkVariant));
-            } else if rec.atg_flipped() {
+            } else if atg_flipped {
                 NOATG.with(|n| n.borrow_mut().insert((rec.entry_proto, rec.head)));
                 finish_with(token, RecOutcome::Aborted(AbortReason::AtouchFlip));
             } else {
