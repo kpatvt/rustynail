@@ -1714,6 +1714,10 @@ const LC_CONCAT: u32 = 4096;
 const LC_FMTEXT: u32 = 8192;
 /// `libcall` bit 14: `string.char` of four or five codes recorded.
 const LC_CHARN: u32 = 16384;
+/// `libcall` bit 15: `string.gsub(s, p, repl)` with a string replacement recorded.
+const LC_GSUB: u32 = 32768;
+/// `libcall` bit 16: `string.match` with several captures recorded.
+const LC_MATCHN: u32 = 65536;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
@@ -7370,7 +7374,7 @@ impl Rec {
             Ty::Int => self.kint(v.as_int().unwrap_or(0)),
             Ty::Num => self.b.ir.knum(v.as_float().unwrap_or(0.0)),
             Ty::Nil | Ty::False | Ty::True => self.b.ir.konst(KVal::Pri(ty)),
-            Ty::ShrStr => {
+            Ty::ShrStr | Ty::LngStr => {
                 let key = (self.frames[self.cur_depth].proto, idx);
                 if let Some(&r) = self.kstr.get(&key) {
                     r
@@ -7381,7 +7385,7 @@ impl Rec {
                         .konst(KVal::Ptr(payload_bits(&v, ty), PtrKind::Raw));
                     let r = self.b.emit_raw(Ins {
                         op: TOp::Kptr,
-                        t: Ty::ShrStr,
+                        t: ty,
                         flags: 0,
                         a,
                         b: NOREF,
@@ -11469,6 +11473,12 @@ impl Rec {
                     && addr == rn_std::lib_string::jit_match_addr() =>
                 {
                     self.lib_match(vm, idx, a, nargs, wanted, addr)
+                }
+                None if self.cfg.libfind
+                    && self.cfg.libcall_mask & LC_GSUB != 0
+                    && addr == rn_std::lib_string::jit_gsub_addr() =>
+                {
+                    self.lib_gsub(vm, idx, a, nargs, wanted, addr)
                 }
                 None if self.cfg.f1strlen && addr == jit_hooks::strlen_addr() => {
                     self.lib_str_len(vm, idx, a, nargs, wanted, addr)
@@ -15998,6 +16008,7 @@ impl Rec {
                 | lib::REP
                 | lib::REPS
                 | lib::CORO_STATUS
+                | lib::GSUB
         ) || lib::is_fmt(kind)
         {
             self.storm_check()?;
@@ -18078,16 +18089,26 @@ impl Rec {
         enum MatchCap {
             Str(i64, i64),
             Pos(i64),
+            Many(Vec<MatchCap>),
         }
+        let many = self.cfg.libcall_mask & LC_MATCHN != 0 && wanted >= 0;
         let m = rn_std::pattern::find_with(sb, pb, vinit, false, false, |ms, s1, end| {
             let caps = ms?.captures(Some((s1, end))).ok()?;
-            match caps.as_slice() {
-                [rn_std::pattern::Cap::Str(sl)] => {
+            let one = |c: &rn_std::pattern::Cap<'_>| match c {
+                rn_std::pattern::Cap::Str(sl) => {
                     let off = (sl.as_ptr() as usize).wrapping_sub(sb.as_ptr() as usize);
                     (off <= sb.len())
                         .then(|| MatchCap::Str(off as i64 + 1, (off + sl.len()) as i64))
                 }
-                [rn_std::pattern::Cap::Pos(pos)] => Some(MatchCap::Pos(*pos)),
+                rn_std::pattern::Cap::Pos(pos) => Some(MatchCap::Pos(*pos)),
+            };
+            match caps.as_slice() {
+                [c] => one(c),
+                cs if many && (2..=lib::MATCH_CAPS).contains(&cs.len()) => cs
+                    .iter()
+                    .map(one)
+                    .collect::<Option<Vec<_>>>()
+                    .map(MatchCap::Many),
                 _ => None,
             }
         });
@@ -18096,16 +18117,43 @@ impl Rec {
             Ok(None) => None,
             _ => return Err(self.nyi()), // several captures or a malformed pattern
         };
+        let found = match found {
+            Some(MatchCap::Many(caps)) => {
+                let spans: Vec<(u64, Option<(i64, i64)>)> = caps
+                    .iter()
+                    .map(|c| match c {
+                        MatchCap::Str(st, en) => {
+                            (((*en as u64) << 32) | (*st as u64 + 1), Some((*st, *en)))
+                        }
+                        MatchCap::Pos(pos) => ((1u64 << 63) | (*pos as u64), None),
+                        MatchCap::Many(_) => (0, None),
+                    })
+                    .collect();
+                return self.lib_matchn(
+                    vm,
+                    idx,
+                    a,
+                    nargs,
+                    wanted,
+                    (func_rel, top_rel),
+                    [s, p, init],
+                    &spans,
+                );
+            }
+            f => f,
+        };
         // the model's value of the helper result (the VM slot holds the matched string or position, not the packed word)
         let lit = match &found {
             None => 1,
             Some(MatchCap::Str(st, en)) => ((*en as u64) << 32) | (*st as u64 + 1),
             Some(MatchCap::Pos(pos)) => (1u64 << 63) | (*pos as u64),
+            Some(MatchCap::Many(_)) => return Err(AbortReason::Diverge),
         };
         self.pend_lit.push(lit);
         let r = self.lib_op(lib::FINDM, Ty::Int, s, p, Some(init), FINDP_LIT)?;
         let one = self.kint(1);
         match found {
+            Some(MatchCap::Many(_)) => Err(AbortReason::Diverge),
             None => {
                 if !mutants::active("findm_outcome_skip") {
                     self.guard(TOp::Eq, Ty::I64, r, one, 0)?;
@@ -18143,6 +18191,115 @@ impl Rec {
                 self.lib_tail(idx, func_rel, top_rel, &[res], true, wanted)
             }
         }
+    }
+
+    /// `libcall` bit 15: `string.gsub(s, p, repl)` of three strings whose first result only is used: one `LIB` op of kind `GSUB`.
+    /// A function or table replacement (it calls back into Lua), a fourth argument, the count and whatever the helper does not do
+    /// (an error, a large result) stay the stitching C call.
+    fn lib_gsub(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        addr: usize,
+    ) -> R<usize> {
+        if nargs != 3 || wanted != 1 {
+            return self.lib_unrecorded(idx);
+        }
+        let (sv, pv, rv) = (vm.slot(a + 1), vm.slot(a + 2), vm.slot(a + 3));
+        let (Some(s), Some(p), Some(repl)) = (sv.as_strref(), pv.as_strref(), rv.as_strref())
+        else {
+            return self.lib_unrecorded(idx);
+        };
+        let (s, p, repl) = (s.get(), p.get(), repl.get());
+        let mut out = Vec::new();
+        let len = match rn_std::lib_string::jit_gsub(
+            s.as_bytes(),
+            p.as_bytes(),
+            repl.as_bytes(),
+            s.len() as i64 + 1,
+            &mut out,
+        ) {
+            Some(false) => s.len(),
+            Some(true) if out.len() <= lib::REP_MAX => out.len(),
+            _ => return self.lib_unrecorded(idx),
+        };
+        let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
+        self.need_ext(top_rel + 3)?;
+        let (s, _, _) = self.lib_str_arg(vm, a + 1)?;
+        let (p, _, _) = self.lib_str_arg(vm, a + 2)?;
+        let (repl, _, _) = self.lib_str_arg(vm, a + 3)?;
+        let rty = if len > rn_core::string::MAX_SHORT_LEN {
+            Ty::LngStr
+        } else {
+            Ty::ShrStr
+        };
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let r = self.lib_op(lib::GSUB, rty, s, p, Some(repl), hint)?;
+        self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
+    }
+
+    /// The rest of [`Rec::lib_match`] for two or more captures (`libcall` bit 16): `MATCHN` guarded to the number and kinds of the
+    /// captures seen, then per result used a `MATCHCAP` and, for a string capture, a `SUB`. `spans`: per capture the value
+    /// `MATCHCAP` answers now and, for a string capture, its 1-based span.
+    #[allow(clippy::too_many_arguments)]
+    fn lib_matchn(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        (func_rel, top_rel): (usize, usize),
+        [s, p, init]: [Ref; 3],
+        spans: &[(u64, Option<(i64, i64)>)],
+    ) -> R<usize> {
+        let positions = spans
+            .iter()
+            .enumerate()
+            .fold(0u32, |m, (i, c)| m | u32::from(c.1.is_none()) << i);
+        let code = lib::matchn_code(spans.len(), positions);
+        self.pend_lit.push(code);
+        let r = self.lib_op(lib::MATCHN, Ty::Int, s, p, Some(init), FINDP_LIT)?;
+        let kcode = self.kint(code as i64);
+        if !mutants::active("matchn_outcome_skip") {
+            self.guard(TOp::Eq, Ty::I64, r, kcode, 0)?;
+        }
+        let used = spans.len().min(wanted as usize);
+        // every capture is taken from the stash before the first string is made
+        let mut words = Vec::with_capacity(used);
+        for (i, c) in spans.iter().enumerate().take(used) {
+            self.pend_lit.push(c.0);
+            let ki = self.kint(i as i64);
+            words.push(self.lib_op(lib::MATCHCAP, Ty::Int, r, ki, None, FINDP_LIT)?);
+        }
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let mut res = Vec::with_capacity(used);
+        for (i, (c, w)) in spans.iter().zip(words).enumerate() {
+            res.push(match c.1 {
+                None => {
+                    let mask = self.kint(0x7FFF_FFFF);
+                    self.ins(TOp::Band, Ty::Int, w, mask)?
+                }
+                Some((st, en)) => {
+                    let mask = self.kint(0xFFFF_FFFF);
+                    let lo = self.ins(TOp::Band, Ty::Int, w, mask)?;
+                    let one = self.kint(1);
+                    let start = self.ins(TOp::Sub, Ty::Int, lo, one)?;
+                    let sh = self.kint(32);
+                    let end = self.ins(TOp::Shr, Ty::Int, w, sh)?;
+                    let rty = if (en - st + 1).max(0) as usize > rn_core::string::MAX_SHORT_LEN {
+                        Ty::LngStr
+                    } else {
+                        Ty::ShrStr
+                    };
+                    self.lib_op(lib::SUB, rty, s, start, Some(end), hint + i)?
+                }
+            });
+        }
+        self.lib_tail(idx, func_rel, top_rel, &res, false, wanted)
     }
 
     /// BUNDLE-A (`libnext`): the plain call `next(t [, k])` (1 or 2 arguments, a table, a control value the helper can pass or nil): the

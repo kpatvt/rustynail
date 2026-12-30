@@ -2412,6 +2412,125 @@ unsafe fn tconcat_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) 
     r
 }
 
+thread_local! {
+    /// The packed captures the last `MATCHN` op found, for the `MATCHCAP` ops right behind it.
+    static MATCH_STASH: std::cell::Cell<[u64; lib::MATCH_CAPS]> = const { std::cell::Cell::new([0; lib::MATCH_CAPS]) };
+}
+
+/// `LIB MATCHN` (see [`lib::MATCHN`]).
+fn matchn_core(fl: u32, args: [u64; 3]) -> u64 {
+    use rn_core::value::{ctb, Value, LUA_VLNGSTR, LUA_VSHRSTR};
+    let strv = |p: u64, long: bool| -> Option<rn_core::string::StrRef> {
+        let tag = if long {
+            ctb(LUA_VLNGSTR)
+        } else {
+            ctb(LUA_VSHRSTR)
+        };
+        // SAFETY: caller contract of `lib_core`; `Value` is `repr(C)` `{ tag word, payload }`.
+        let v: Value = unsafe { std::mem::transmute::<[u64; 2], Value>([u64::from(tag), p]) };
+        v.as_strref()
+    };
+    let (Some(x), Some(y)) = (strv(args[0], fl & 1 != 0), strv(args[1], fl & 8 != 0)) else {
+        return 0;
+    };
+    let (x, y) = (x.get().as_bytes(), y.get().as_bytes());
+    if x.len() >= 1 << 31 || y.len() >= 1 << 31 {
+        return 0;
+    }
+    let mut spans = [0u64; lib::MATCH_CAPS];
+    let r = rn_std::pattern::find_with(x, y, args[2] as i64, false, false, |ms, s1, end| {
+        let ms = ms?;
+        let nc = ms.ncaptures(true);
+        if !(2..=lib::MATCH_CAPS).contains(&nc) {
+            return None;
+        }
+        let mut positions = 0u32;
+        for (i, span) in spans.iter_mut().enumerate().take(nc) {
+            *span = match ms.get_onecapture(i, s1, end).ok()? {
+                rn_std::pattern::Cap::Str(sl) => {
+                    let off = (sl.as_ptr() as usize).wrapping_sub(x.as_ptr() as usize);
+                    if off > x.len() {
+                        return None;
+                    }
+                    ((off + sl.len()) as u64) << 32 | (off as u64 + 2)
+                }
+                rn_std::pattern::Cap::Pos(p) => {
+                    positions |= 1 << i;
+                    (1u64 << 63) | p as u64
+                }
+            };
+        }
+        Some(lib::matchn_code(nc, positions))
+    });
+    match r {
+        Ok(Some(Some(code))) => {
+            MATCH_STASH.with(|c| c.set(spans));
+            code
+        }
+        Ok(None) => 1,
+        _ => 0,
+    }
+}
+
+/// `LIB MATCHCAP` (see [`lib::MATCHCAP`]).
+fn matchcap_core(args: [u64; 3]) -> u64 {
+    // MUTANT `matchcap_first`: every capture is the first one
+    let i = if mutants::active("matchcap_first") {
+        0
+    } else {
+        args[1] as usize
+    };
+    MATCH_STASH.with(|c| c.get().get(i).copied().unwrap_or(0))
+}
+
+/// `LIB GSUB` (see [`lib::GSUB`]).
+///
+/// # Safety
+/// `args` are live strings of the kinds the flags say.
+unsafe fn gsub_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) -> u64 {
+    use rn_core::value::{ctb, Value, LUA_VLNGSTR, LUA_VSHRSTR};
+    let strv = |p: u64, long: bool| -> Option<rn_core::string::StrRef> {
+        let tag = if long {
+            ctb(LUA_VLNGSTR)
+        } else {
+            ctb(LUA_VSHRSTR)
+        };
+        // SAFETY: caller contract of `lib_core`; `Value` is `repr(C)` `{ tag word, payload }`.
+        let v: Value = unsafe { std::mem::transmute::<[u64; 2], Value>([u64::from(tag), p]) };
+        v.as_strref()
+    };
+    let (Some(s), Some(p), Some(r)) = (
+        strv(args[0], fl & 1 != 0),
+        strv(args[1], fl & 8 != 0),
+        strv(args[2], fl & 16 != 0),
+    ) else {
+        return 0;
+    };
+    let (sb, pb, rb) = (s.get().as_bytes(), p.get().as_bytes(), r.get().as_bytes());
+    let mut out = STR_BUF.with(std::cell::Cell::take);
+    out.clear();
+    // MUTANT `gsub_max_one`: only the first match is replaced
+    let max_s = if mutants::active("gsub_max_one") {
+        1
+    } else {
+        sb.len() as i64 + 1
+    };
+    // MUTANT `gsub_kind_skip`: the result's length class is not compared with the recorded one
+    let kind = |n: usize| {
+        (n > rn_core::string::MAX_SHORT_LEN) == (fl & 2 != 0) || mutants::active("gsub_kind_skip")
+    };
+    let res = match rn_std::lib_string::jit_gsub(sb, pb, rb, max_s, &mut out) {
+        // MUTANT `gsub_unchanged_pat`: an unchanged subject answers the pattern
+        Some(false) if kind(sb.len()) => args[usize::from(mutants::active("gsub_unchanged_pat"))],
+        Some(true) if out.len() <= lib::REP_MAX && kind(out.len()) => bytes_core(st, &out),
+        _ => 0,
+    };
+    out.clear();
+    out.shrink_to(1 << 16);
+    STR_BUF.with(|c| c.set(out));
+    res
+}
+
 /// BUNDLE-C (`tfmt`): the values of the up to three operands of an `FMT` / `FMTX` op from the type fields of its flags (2 bits each from bit 4:
 /// 0 integer, 1 short string, 2 long string, 3 none), and their number; `max` > 0 limits it (the extended form reads two). `None` for a
 /// string operand that is not one.
@@ -3688,6 +3807,10 @@ pub unsafe fn lib_core(st: &mut rn_core::state::State, x: u32, args: [u64; 3]) -
         }
         // SAFETY: caller contract: a live table (the trace's type guard)
         lib::CONCAT => unsafe { tconcat_core(st, fl, args) },
+        // SAFETY: caller contract: live strings (the trace's type guards)
+        lib::GSUB => unsafe { gsub_core(st, fl, args) },
+        lib::MATCHN => matchn_core(fl, args),
+        lib::MATCHCAP => matchcap_core(args),
         lib::GMATCH => unsafe { gmatch_core(st, fl, args) },
         lib::GMATCH_NEW => unsafe { gmatch_new_core(st, fl, args) },
         lib::ASIZE => {
@@ -17992,13 +18115,17 @@ impl<'a> Cx<'a> {
                         | lib::FINDS
                         | lib::FINDP
                         | lib::FINDM
+                        | lib::GSUB
+                        | lib::MATCHN
                         | lib::GMATCH_NEW
                 ) && self.ir.ty_of(ins.b) == Ty::LngStr
                 {
                     fl |= 8;
                 }
                 // BUNDLE-H: the separator of `REPS` is a long string (bit 4)
-                if kind == lib::REPS && self.ir.ty_of((ins.aux >> 8) as Ref) == Ty::LngStr {
+                if matches!(kind, lib::REPS | lib::GSUB)
+                    && self.ir.ty_of((ins.aux >> 8) as Ref) == Ty::LngStr
+                {
                     fl |= 16;
                 }
                 // section 127B.2: `CLOSURE`'s flags are the types of its captured values (4 bits each)
@@ -18075,6 +18202,8 @@ impl<'a> Cx<'a> {
                     | lib::FINDP
                     | lib::FINDM
                     | lib::CHAR3
+                    | lib::GSUB
+                    | lib::MATCHN
                     | lib::REPS => 3,
                     // (section 127B.2: the prototype and one operand per captured value)
                     lib::CLUPV => 3,
@@ -18095,6 +18224,7 @@ impl<'a> Cx<'a> {
                     | lib::REP
                     | lib::TOSTR
                     | lib::CONCAT
+                    | lib::MATCHCAP
                     | lib::TONUM_BASE => 2,
                     lib::CHAR
                     | lib::STRMETH

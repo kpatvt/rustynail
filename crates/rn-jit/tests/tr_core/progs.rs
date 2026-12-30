@@ -14096,6 +14096,91 @@ end
 "####,
     },
     Prog {
+        name: "lc_kstr",
+        small: true,
+        src: r####"
+-- long string constants on trace: loaded, returned, stored, compared, concatenated, used as keys and as library arguments.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local function k1(n) local acc, t, h = 0, {}, {} for i = 1, n do
+  local s = "a long string constant of more than forty characters, number one"
+  local u = "a long string constant of more than forty characters, number two"
+  t[i % 5 + 1] = (i % 3 == 0) and s or u
+  h[s] = (h[s] or 0) + 1 h[u] = (h[u] or 0) + 2
+  if s == u then acc = acc + 1000 end
+  if t[i % 5 + 1] == s then acc = acc + 1 end
+  if s < u then acc = acc + 1 end
+  acc = acc + #s + #(s .. i) + s:byte(3) + #string.format("%s|%d", u, i) + #u:sub(1, 45) + (u:find("two", 1, true) or 0)
+end return acc, h["a long string constant of more than forty characters, number one"], t[1], t[2] end
+P(k1(500))
+local function k2(i) if i % 7 == 0 then return "the first of two long results, well over forty bytes" end return "the second of two long results, well over forty bytes" end
+local function k3(n) local t = {} for i = 1, n do local s = k2(i) t[s] = (t[s] or 0) + 1 local w = setmetatable({ s }, nil) if #w[1] ~= #s then t.bad = true end end
+  return t["the first of two long results, well over forty bytes"], t["the second of two long results, well over forty bytes"], t.bad end
+P(k3(500))
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
+        name: "lc_pat",
+        small: true,
+        src: r####"
+-- `libcall` pattern calls: `string.gsub` with a string replacement, `string.match` with several captures.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local gsub = string.gsub
+local subjects = { "", "a", "hello world", "  padded  ", "a,b,,c", "x = 1, y = 2", string.rep("ab ", 20), "no-match-here-at-all-0123456789012345678901234567890123456789", "\0z\0", "<a href=\"x\">&</a>" }
+local function g1(n) local acc, t = 0, {} for i = 1, n do local s = subjects[i % #subjects + 1]
+  local a = s:gsub("%s+", " ") local b = gsub(s, "[<>&]", "%%%0") local c = (s:gsub("^%s*(.-)%s*$", "%1")) local d = s:gsub("(%w+) = (%w+)", "%2 = %1") local e = s:gsub("", "-") local f = s:gsub("zzz", "y") local g = s:gsub("%z", "\\0") local h = s:gsub(",", ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;")
+  acc = acc + #a + #b + #c + #d + #e + #f + #g + #h
+  if i % 37 < 10 then t[#t + 1] = table.concat({ a, b, c, d, e, f, g, h }, "|") end end return acc, table.concat(t, "\n") end
+P(g1(600))
+-- the pattern and the replacement vary, the result crosses the short / long boundary
+local function g2(n) local acc, last = 0 for i = 1, n do local p = (i % 7 == 0) and "o" or "l" local r = string.rep("=", i % 9 * 6) last = gsub("hello world, hello", p, r) acc = acc + #last end return acc, last end
+P(g2(600))
+-- errors met inside a recorded loop: the message is the reference's
+for _, bad in ipairs { { "(", "x" }, { "%", "x" }, { "o", "%2" }, { "o", "%" }, { "[a", "x" } } do
+  local ps, rs = {}, {}
+  for i = 1, 300 do ps[i] = i > 200 and bad[1] or "o" rs[i] = i > 200 and bad[2] or "0" end
+  P(pcall(function() local acc = 0 for i = 1, 300 do local v = gsub("foo boo", ps[i], rs[i]) acc = acc + #v end return acc end))
+end
+-- other argument types, the count, a function and a table replacement, a fourth argument
+local function g3(n) local acc = 0 for i = 1, n do local r = i > 200 and 7 or "7" local v = gsub("abcabc", "b", r) acc = acc + #v
+  local w, c = gsub("abcabc", "a", "b") acc = acc + #w + c
+  local x = gsub("abc", "%w", function(ch) return ch:upper() end) local y = gsub("abc", "%w", { a = "1" }) local z = gsub("aaaa", "a", "b", 2)
+  local u = gsub(i > 250 and 12345 or "12345", "3", "#") acc = acc + #x + #y + #z + #u end return acc end
+P(g3(400))
+local function tail(s) return (gsub(s, "a", "o")) end
+local function tail2(s) return gsub(s, "a", "o") end
+local function g4(n) local acc = 0 for i = 1, n do acc = acc + #tail("banana") local s, c = tail2("banana") acc = acc + #s + c end return acc end
+P(g4(300))
+-- several captures: strings and positions, fewer and more results than captures, no match, long captures, a pattern that changes
+local lines = { "k=v", "alpha = 12", "none", "  x=y  ", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ=a long right hand side of more than forty bytes", "=", "" }
+local match = string.match
+local function m1(n) local acc, t = 0, {} for i = 1, n do local s = lines[i % #lines + 1]
+  local k, v = s:match("(%w+)%s*=%s*(.*)") local a = s:match("(%w)(%w)") local b, c, d, e = match(s, "()(%w*)()") local f, g = match(s, "^(%s*)(.-)%s*$", 2)
+  match(s, "(%w)(=)") local h, j, l, m = s:match("(%w+)(%s*)(=)")
+  local r = table.concat({ tostring(k), tostring(v), tostring(a), tostring(b), tostring(c), tostring(d), tostring(e), tostring(f), tostring(g), tostring(h), tostring(j), tostring(l), tostring(m) }, "|")
+  acc = acc + #r if i % 31 < 8 then t[#t + 1] = r end end return acc, table.concat(t, "\n") end
+P(m1(600))
+local function m2(n) local acc = 0 for i = 1, n do local p = (i % 5 == 0) and "()(%d)" or "(%d)(%d)" if i % 11 == 0 then p = "(%d)()" end local x, y = match("ab 4567", p) acc = acc + #tostring(x) + 10 * #tostring(y) + (tonumber(x) or 0) end return acc end
+P(m2(500))
+-- the pattern read from a table (no branch): positions become strings, the number of captures changes, the match fails
+local function m6(n) local ps = {} for i = 1, n do ps[i] = "(%d)(%d)" end for i = 250, n do ps[i] = ({ "()(%d)", "(%d)()", "(%d)(%d)(%d)", "(x)(y)" })[i % 4 + 1] end
+  local t = {} for i = 1, n do local a, b, c = match("ab 4567", ps[i]) if i % 7 == 0 or i > 250 then t[#t + 1] = tostring(a) .. math.type(tonumber(a) or 0.5) .. tostring(b) .. tostring(c) end end return table.concat(t, ";") end
+P(m6(400))
+local function m3(s) return s:match("(%a+) (%a+)") end
+local function m4(n) local acc = 0 for i = 1, n do local a, b = m3("hello world") local c, d = m3("x") acc = acc + #a + #b + (c and 1 or 0) + (d and 1 or 0) end return acc end
+P(m4(300))
+local function m5(n) local acc = 0 for i = 1, n do local y, m, d, h, mi, se, a1, a2, a3, a4, a5, a6, a7 = ("2024-03-05 12:34:56 a b c d e f g"):match("(%d+)-(%d+)-(%d+) (%d+):(%d+):(%d+) (%a) (%a) (%a) (%a) (%a) (%a) (%a)") acc = acc + y + m + d + h + mi + se + #a1 + #a7 end return acc end
+P(m5(300))
+for _, bad in ipairs { "(%d)(", "(%d)(%2)", "(.)(.)%" } do
+  local ps = {} for i = 1, 300 do ps[i] = i > 200 and bad or "(%d)(%d)" end
+  P(pcall(function() local acc = 0 for i = 1, 300 do local a, b = match("12", ps[i]) acc = acc + a + b end return acc end))
+end
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_lib2",
         small: true,
         src: r####"

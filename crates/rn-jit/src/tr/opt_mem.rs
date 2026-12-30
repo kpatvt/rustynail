@@ -596,6 +596,8 @@ pub fn header_safe_ins(i: &Ins, level: u32) -> bool {
             | lib::FINDS
             | lib::FINDP
             | lib::FINDM
+            | lib::MATCHN
+            | lib::MATCHCAP
             | lib::FMTX
             | lib::IOWRITE
             | lib::IOWRITE_BYTE
@@ -612,6 +614,7 @@ pub fn header_safe_ins(i: &Ins, level: u32) -> bool {
             | lib::REVERSE
             | lib::REP
             | lib::REPS
+            | lib::GSUB
                 if level >= 2 =>
             {
                 true

@@ -15209,6 +15209,20 @@ fn lc_lib2_matrix() {
     assert!(!compare(ba_jobs("lc_lib2", &["", "libcall=4095"])).is_empty());
 }
 
+/// Long string constants recorded as `KPTR` of a long string (`lc_kstr`).
+#[test]
+fn lc_kstr_matrix() {
+    assert!(!compare(ba_jobs("lc_kstr", &[""])).is_empty());
+}
+
+/// `libcall` bits 15 and up (`lc_pat`): the pattern calls, against the reference in every trace mode with verification, exit storms,
+/// budgets, GC stress and the emulator; the bits on (the default) and off (the control).
+/// Mutants `gsub_max_one`, `gsub_kind_skip`, `gsub_unchanged_pat`, `matchcap_first`, `matchn_outcome_skip`.
+#[test]
+fn lc_pat_matrix() {
+    assert!(!compare(ba_jobs("lc_pat", &["", "libcall=32767"])).is_empty());
+}
+
 /// BUNDLE-H `libcall`: n-ary `string.char`, `math.random()`, `string.lower` / `upper` / `reverse` / `rep`, `type`, string compares on trace (`bh_lib`): the program
 /// in every trace mode with verification, exit storms, budgets, GC stress 1 and 2 in both collector modes, the stack-move stress and the emulator; the
 /// recorded calls alone (1), with the lean entries (3), with the inline forms (7), with `rep` (15), and off (the control).
