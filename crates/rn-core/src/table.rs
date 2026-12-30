@@ -134,6 +134,10 @@ pub const LAYOUT_BYTES: usize = 8;
 const fn sized_hasid(lsizenode: u8) -> bool {
     lsizenode >= LIMFORLAST
 }
+/// Bytes in front of the first node of the hash parts the trace compiler allocates inline (`lsizenode` <= 2): 0 on 5.5, the `lastfree`
+/// word on 5.4.
+pub const CO_SMALL_PREFIX: usize = prefix_bytes(0);
+const _: () = assert!(prefix_bytes(2) == CO_SMALL_PREFIX);
 /// Bytes in front of the first node for a hash part of `2^lsizenode` nodes (layout id and/or `lastfree`).
 #[inline(always)]
 const fn prefix_bytes(lsizenode: u8) -> usize {
@@ -677,7 +681,7 @@ pub fn table_template(keys: &[StrRef], hsize: u32) -> Option<TableTemplate> {
 /// and the memory limit can still refuse: [`Heap::new_table_co`].)
 #[inline]
 pub fn co_size_ok(hsize: u32) -> bool {
-    !cfg!(rustynail_lua54) && hsize != 0 && hsize <= 16 && ceillog2(hsize) < u32::from(coalloc())
+    hsize != 0 && hsize <= 16 && ceillog2(hsize) < u32::from(coalloc())
 }
 
 /// Allocated bytes of the block of a table co-allocated with `2^lsizenode` nodes.
@@ -686,11 +690,20 @@ pub const fn co_block_bytes(lsizenode: u8) -> usize {
     (CO_HASH_OFF + sizehash_alloc(lsizenode) + 15) & !15
 }
 
-/// T1: is the node vector of `t` inside the table's own block? (5.5 only: the 5.4 prefix of small parts is 8 bytes.)
+/// T1: is the node vector of `t` inside the table's own block? 5.5 reads the address residue (see [`CO_HASH_OFF`]). The 5.4 prefix of
+/// small parts is 8 bytes, so a separate vector has that residue too: 5.4 compares with the one address an inline part of `t` can have
+/// (`t + CO_HASH_OFF + prefix`; a separate 16-aligned block would have to start at `t + CO_HASH_OFF`, which is not 16-aligned).
 #[inline(always)]
 unsafe fn co_inline(t: *const Table) -> bool {
     // SAFETY: valid table.
-    !cfg!(rustynail_lua54) && unsafe { (*t).node as usize } & 8 != 0
+    unsafe {
+        let node = (*t).node as usize;
+        if cfg!(rustynail_lua54) {
+            node == t as usize + CO_HASH_OFF + prefix_bytes((*t).lsizenode)
+        } else {
+            node & 8 != 0
+        }
+    }
 }
 
 /// T1: gives up the hash part `(node, lsizenode)` that `t` held before a resize: a separate vector is freed; an inline one (`inline`,
@@ -2949,7 +2962,7 @@ impl Heap {
     /// behaviour (which allocation fails, emergency collections, what stays behind) is the reference's.
     #[inline]
     pub fn new_table_co(&mut self, nhsize: u32) -> Option<TableRef> {
-        if cfg!(rustynail_lua54) || nhsize == 0 || nhsize > 16 {
+        if nhsize == 0 || nhsize > 16 {
             return None;
         }
         let knob = coalloc();
@@ -3023,7 +3036,7 @@ impl Heap {
             return None;
         }
         let ls = tpl.lsize;
-        if cfg!(rustynail_lua54) || u32::from(ls) >= u32::from(coalloc()) || !self.mem.is_pool() {
+        if u32::from(ls) >= u32::from(coalloc()) || !self.mem.is_pool() {
             return None;
         }
         let n = 1usize << ls;

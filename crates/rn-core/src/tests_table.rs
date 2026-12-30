@@ -993,7 +993,6 @@ fn presize_memory_limit_and_refusals() {
 /// One random op sequence on a co-allocated table and on one built by `new_table` + `resize(0, nh)`: equal layouts (node vector with
 /// chain links and `lastfree`, traversal order, border), equal results and equal accounted bytes after every op, through the first
 /// rehash (the inline part moves out) and explicit resizes (to no hash part, with an array part).
-#[cfg(not(rustynail_lua54))]
 fn coalloc_lockstep(seed: u64, ops: usize) {
     let mut h = Heap::with_allocator(Box::new(crate::alloc::PoolAllocator::new()), 7).unwrap();
     let all = key_pool(&mut h);
@@ -1069,10 +1068,8 @@ fn coalloc_lockstep(seed: u64, ops: usize) {
 }
 
 /// The tests that change the process-wide T1 knob run one at a time.
-#[cfg(not(rustynail_lua54))]
 static COALLOC_KNOB: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-#[cfg(not(rustynail_lua54))]
 #[test]
 fn coalloc_matches_two_step() {
     let _g = COALLOC_KNOB.lock().unwrap_or_else(|e| e.into_inner());
@@ -1087,7 +1084,6 @@ fn coalloc_matches_two_step() {
 
 /// T1 refusals: the knob's range, an allocator that is not the pool, a block beyond the memory limit (the caller's two-step path then
 /// fails exactly where the reference fails).
-#[cfg(not(rustynail_lua54))]
 #[test]
 fn coalloc_refusals() {
     let _g = COALLOC_KNOB.lock().unwrap_or_else(|e| e.into_inner());
@@ -1099,14 +1095,16 @@ fn coalloc_refusals() {
         assert!(h.new_table_co(4).is_some());
         assert!(h.new_table_co(5).is_none(), "8 nodes are outside knob 3");
         let before = h.total_bytes();
-        h.mem.set_limit(before + 48 + 4 * 24 - 1);
+        // (5.4 counts the `lastfree` word of every hash part)
+        let want = 48 + 4 * 24 + if cfg!(rustynail_lua54) { 8 } else { 0 };
+        h.mem.set_limit(before + want - 1);
         assert!(h.new_table_co(4).is_none());
         assert_eq!(
             h.total_bytes(),
             before,
             "a refused block leaves nothing behind"
         );
-        h.mem.set_limit(before + 48 + 4 * 24);
+        h.mem.set_limit(before + want);
         assert!(h.new_table_co(4).is_some());
         h.mem.set_limit(usize::MAX);
     }

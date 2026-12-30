@@ -9170,7 +9170,8 @@ impl<'a> Cx<'a> {
             if ins.op == TOp::Aload {
                 if ins.t != Ty::Num
                     || aux_bits(ins.aux) & 1 == 0
-                    || aux_bits(ins.aux) & super::ir::ALOAD_FARR == 0
+                    // (5.4 has no float arrays: the vector loop checks every 4-slot tag word itself, so a checked load serves)
+                    || (!cfg!(rustynail_lua54) && aux_bits(ins.aux) & super::ir::ALOAD_FARR == 0)
                     || !TraceIr::is_ins(ins.a)
                 {
                     return;
@@ -18801,7 +18802,7 @@ impl<'a> Cx<'a> {
         if cells.free == 0
             || g.total == 0
             || b > 3
-            || (arr && (self.env.tnew_fast & 4 == 0 || b != 0 || c > 4 || cfg!(rustynail_lua54)))
+            || (arr && (self.env.tnew_fast & 4 == 0 || b != 0 || c > 4))
         {
             return None;
         }
@@ -18819,9 +18820,10 @@ impl<'a> Cx<'a> {
             (ls, 1usize << ls, rn_core::table::co_block_bytes(ls))
         };
         let counted = rn_core::table::new_table_bytes(c, n as u32)? as i32;
-        // the array block: capacity 4 for 1 and 2 slots (`arrcap`), `9 * cap + 4` bytes, the pool class of its size
+        // the array block: capacity 4 for 1 and 2 slots (`arrcap`; 5.4 has no spare capacity), `9 * cap + 4` bytes, the pool class of its size
         // (MUTANT `tnewinl_arr_cap_exact`: the spare capacity of 1 and 2 slots is forgotten: the array pointer sits at the end of `c` slots)
-        let acap = if c <= 2 && !mutants::active("tnewinl_arr_cap_exact") {
+        let acap = if c <= 2 && !cfg!(rustynail_lua54) && !mutants::active("tnewinl_arr_cap_exact")
+        {
             4usize
         } else {
             c as usize
@@ -18947,7 +18949,8 @@ impl<'a> Cx<'a> {
             ),
         ));
         self.st(W::B8, rm(d, 8), Src::V(r));
-        let noff = rn_core::table::CO_HASH_OFF as i32;
+        let lf = rn_core::table::CO_HASH_OFF as i32;
+        let noff = lf + rn_core::table::CO_SMALL_PREFIX as i32;
         if n == 0 {
             // (MUTANT `tnewinl_empty_node`: the empty table's node pointer is null instead of the dummy node)
             self.push(Op::Mov(
@@ -18962,6 +18965,11 @@ impl<'a> Cx<'a> {
             self.push(Op::Lea(r, rm(d, noff)));
         }
         self.st(W::B8, rm(d, table::NODE as i32), Src::V(r));
+        // 5.4: every hash part has a `lastfree` word in front of its nodes, born one past the last node
+        if cfg!(rustynail_lua54) && n != 0 {
+            self.push(Op::Lea(r, rm(d, noff + (n * node::SIZE) as i32)));
+            self.st(W::B8, rm(d, lf), Src::V(r));
+        }
         if arr {
             self.st(W::B4, rm(d, table::ASIZE as i32), Src::Imm(c as i32));
             // `array` = the end of the value slots; the length hint (`c / 2`), then the empty tags of the `c` slots
@@ -18973,7 +18981,7 @@ impl<'a> Cx<'a> {
                 self.st(
                     W::B4,
                     rm(r, table::LENHINT as i32),
-                    Src::Imm((c / 2) as i32),
+                    Src::Imm(if cfg!(rustynail_lua54) { c } else { c / 2 } as i32),
                 );
             }
             let ntag = c as usize;
