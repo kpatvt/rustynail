@@ -18745,8 +18745,9 @@ impl<'a> Cx<'a> {
     }
 
     /// 5.4: `luaH_getn`'s `binsearch(t, 0, limit)` for `arr[limit-1]` nil and no border at `limit - 1` (`r` = `limit`, the answer is left in
-    /// `r`, then `got`). The helper moves the limit to the border only when that is above half the array: those cases go to `slow` with
-    /// nothing changed, every other one is a pure read. Two more registers are borrowed (saved in their slot of the exit area).
+    /// `r`, then `got`). The helper moves the limit to the border when that is above half the array: only a `limit` whose border cannot be
+    /// (`limit - 1 <= asize / 2`, then the search is a pure read) is searched here, every other one goes to `slow` before anything is done.
+    /// Two more registers are borrowed (saved in their slot of the exit area).
     #[cfg(rustynail_lua54)]
     fn tlen_search54(&mut self, t: V, r: V, d: V, got: L, slow: L) {
         let mut free = (0..7u8).filter(|&x| x != t && x != r && x != d);
@@ -18755,13 +18756,13 @@ impl<'a> Cx<'a> {
             return;
         };
         let gm = |x: V| area_m(exit_area::GPR + 8 * usize::from(x));
-        let (top, end, high, left, fail) = (
-            self.label(),
-            self.label(),
-            self.label(),
-            self.label(),
-            self.label(),
-        );
+        let (top, end, left) = (self.label(), self.label(), self.label());
+        self.ld(7, W::B4, rm(t, table::ASIZE as i32));
+        self.push(Op::SarI(7, 1));
+        self.push(Op::Add(7, Src::Imm(1)));
+        if !mutants::active("tlen_search54_bound_skip") {
+            self.br(Cc::Gt, r, Src::V(7), slow);
+        }
         self.st(W::B8, gm(lo), Src::V(lo));
         self.st(W::B8, gm(mid), Src::V(mid));
         self.push(Op::Mov(lo, 0));
@@ -18780,17 +18781,6 @@ impl<'a> Cx<'a> {
         self.push(Op::MovR(r, mid));
         self.push(Op::Jmp(top));
         self.push(Op::Bind(end));
-        self.ld(7, W::B4, rm(t, table::ASIZE as i32));
-        self.push(Op::SarI(7, 1));
-        if !mutants::active("tlen_search54_bound_skip") {
-            self.br(Cc::Gt, lo, Src::V(7), fail);
-        }
-        self.push(Op::Jmp(high));
-        self.push(Op::Bind(fail));
-        self.ld(lo, W::B8, gm(lo));
-        self.ld(mid, W::B8, gm(mid));
-        self.push(Op::Jmp(slow));
-        self.push(Op::Bind(high));
         self.push(Op::MovR(r, lo));
         self.ld(lo, W::B8, gm(lo));
         self.ld(mid, W::B8, gm(mid));
