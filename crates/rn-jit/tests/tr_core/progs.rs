@@ -14096,6 +14096,51 @@ end
 "####,
     },
     Prog {
+        name: "lc_lib2",
+        small: true,
+        src: r####"
+-- `libcall` bits 12 to 14: `table.concat(t)`, float / precision / sign items of `string.format`, `string.char` of four and five codes.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local f, char, concat = string.format, string.char, table.concat
+local vals = { 0.0, -0.0, 1.5, -2.25, 1e300, 1e-300, 3.0, 100.0, 1 / 3, 123456.789, math.huge, -math.huge }
+local function fl(n) local acc, last = 0, "" for i = 1, n do local x = vals[i % #vals + 1] local s = f("%.3f|%g|%.14g|%5.2f|%s", x, x, x, x, x) acc = acc + #s last = s end return acc, last end
+P(fl(400))
+local function fl2(n) local t = {} for i = 1, n do local x = i * 0.37 local s = f("%+08.2f %#x %-5s| %q %a", x, i, x, x, x) if i % 97 == 0 then t[#t + 1] = s end end return concat(t, ";") end
+P(fl2(400))
+local function fl3(n) local t = {} for i = 1, n do local s = f("%i %o %G %E %10.3f", i, i, i * 1.5, i, i / 7) if i % 97 == 0 then t[#t + 1] = s end end return concat(t, ";") end
+P(fl3(400))
+local function fl4(n) local acc = 0 for i = 1, n do local v = i > 300 and "x" or i acc = acc + #f("%.2f", v) end return acc end
+P(pcall(fl4, 500))
+local function fl5(n) local acc = 0 for i = 1, n do local v = i > 300 and 1.5 or i acc = acc + #f("%5d", v) end return acc end
+P(pcall(fl5, 500))
+local function ch(n) local acc, last = 0, "" for i = 1, n do local a, b = i % 256, (i * 7) % 256 local s = char(a, b, 65, i % 101) local t = char(a, b, 66, i % 3, 255) acc = acc + #s + #t + s:byte(4) + t:byte(5) + s:byte(1) last = s .. t end return acc, last end
+P(ch(500))
+for _, bad in ipairs { 256, -1, 1000 } do
+  -- (the codes come from a table: no branch on the bad one, so the recorded trace meets it)
+  local vs = {} for i = 1, 300 do vs[i] = i > 200 and bad or 65 end
+  P(pcall(function() for i = 1, 300 do local s = char(vs[i], 66, 67, 68) assert(#s == 4) end end))
+  P(pcall(function() for i = 1, 300 do local s = char(65, 66, 67, 68, vs[i]) assert(#s == 5) end end))
+end
+-- concat: strings, integers, floats, the result kind changing, an empty table, the hash part
+local function c1(n) local t, acc = { "a", "bb", 3, 4.5, -0.0, "" }, 0 local last for i = 1, n do t[i % 4 + 1] = (i % 3 == 0) and i or ("s" .. i % 11) local s = concat(t) acc = acc + #s last = s end return acc, last end
+P(c1(500))
+local function c2(n) local t, acc = {}, 0 for i = 1, n do t[#t + 1] = "x" local s = concat(t) acc = acc + #s if #t > 70 then t = {} end end return acc end
+P(c2(400))
+local function c3(n) local h = {} for k = 1, 6 do h[7 - k] = "h" .. k end local x for i = 1, n do h[i % 6 + 1] = "v" .. i % 10 x = concat(h) end return x end
+P(c3(300))
+local function c4(n) local acc = 0 for i = 1, n do local u = { 1, 2 } u[2] = i acc = acc + #concat(u) + #concat({}) end return acc end
+P(c4(300))
+local function c5(n) local u, last = { "q", "r" } for i = 1, n do if i == 200 then setmetatable(u, { __len = function() return 4 end, __index = function(_, k) return "m" .. k end }) end last = concat(u) end return last end
+P(c5(400))
+local function c6(n) local u = { 1, 2, 3 } for i = 1, n do if i == 200 then u[2] = {} end local s = concat(u) assert(s == "123") end end
+P(pcall(c6, 400))
+local function c7(n) local x for i = 1, n do x = concat({ "a", "b" }, i > 100 and 7 or "+") end return x end
+P(c7(300))
+print(concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "tc_fmt_hot",
         small: true,
         src: r####"

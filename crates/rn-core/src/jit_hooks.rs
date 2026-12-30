@@ -615,6 +615,8 @@ pub mod libfn {
     pub const TBL_UNPACK: u8 = 14;
     /// `table.move` (BUNDLE-R: registered by `set_libfns_ext`)
     pub const TBL_MOVE: u8 = 15;
+    /// `table.concat` (registered by `set_libfns_ext`)
+    pub const TBL_CONCAT: u8 = 16;
 }
 
 static BUILTIN_LIBFN: [AtomicUsize; NUM_LIBFN] = [const { AtomicUsize::new(0) }; NUM_LIBFN];
@@ -630,11 +632,12 @@ pub fn set_libfns(addrs: [usize; NUM_LIBFN], type_fn: usize) {
 }
 
 /// BUNDLE-R: number of library functions registered by [`set_libfns_ext`] (indices `NUM_LIBFN ..` of [`libfn`]).
-pub const NUM_LIBFN_EXT: usize = 2;
+pub const NUM_LIBFN_EXT: usize = 3;
 static BUILTIN_LIBFN_EXT: [AtomicUsize; NUM_LIBFN_EXT] =
     [const { AtomicUsize::new(0) }; NUM_LIBFN_EXT];
 
-/// BUNDLE-R: registers the addresses of `table.unpack` and `table.move` (indices [`libfn::TBL_UNPACK`], [`libfn::TBL_MOVE`]; 0 = unknown).
+/// BUNDLE-R: registers the addresses of `table.unpack`, `table.move` and `table.concat` (indices [`libfn::TBL_UNPACK`],
+/// [`libfn::TBL_MOVE`], [`libfn::TBL_CONCAT`]; 0 = unknown).
 pub fn set_libfns_ext(addrs: [usize; NUM_LIBFN_EXT]) {
     for (c, a) in BUILTIN_LIBFN_EXT.iter().zip(addrs) {
         c.store(a, Ordering::Relaxed);

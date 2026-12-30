@@ -1708,6 +1708,41 @@ pub fn abort(st: &mut State, why: Abort, token: u64) {
 
 // ---- value mapping --------------------------------------------------------------------------------------------
 
+/// `libcall` bit 12: `table.concat(t)` recorded.
+const LC_CONCAT: u32 = 4096;
+/// `libcall` bit 13: `string.format` float / precision / sign items recorded.
+const LC_FMTEXT: u32 = 8192;
+/// `libcall` bit 14: `string.char` of four or five codes recorded.
+const LC_CHARN: u32 = 16384;
+
+/// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
+/// result exceeds [`lib::REP_MAX`] bytes.
+fn concat_len(t: rn_core::table::TableRef, st: &rn_core::state::State) -> Option<usize> {
+    let n = t.len(&st.g().heap);
+    let mut total = 0usize;
+    for i in 1..=n as i64 {
+        let v = t.get_int(i);
+        let l = if let Some(s) = v.as_string() {
+            s.as_bytes().len()
+        } else {
+            rn_core::number::with_tostring(v.as_number()?, <[u8]>::len)
+        };
+        total = total.checked_add(l)?;
+        if total > lib::REP_MAX {
+            return None;
+        }
+    }
+    Some(total)
+}
+
+/// Does an argument of IR type `t` fit a `string.format` item of kind `k` (see `rn_std::lib_string::jit_fmt_shape`)?
+fn fmt_arg_ok(k: u8, t: Ty, ext: bool) -> bool {
+    matches!(
+        (k, t),
+        (0, Ty::Int) | (1 | 2, Ty::ShrStr | Ty::LngStr | Ty::Int) | (3, Ty::Int | Ty::Num)
+    ) || (ext && matches!((k, t), (1 | 2, Ty::Num)))
+}
+
 /// The IR type of a VM value (`None`: a tag the prototype recorder does not model).
 pub fn ty_of_value(v: &Value) -> Option<Ty> {
     let t = v.tag();
@@ -16056,6 +16091,7 @@ impl Rec {
         jit_hooks::libfn_of(addr).filter(|&f| match f {
             L::TBL_UNPACK => self.cfg.libcall_mask & 32 != 0,
             L::TBL_MOVE => self.cfg.libcall_mask & 64 != 0,
+            L::TBL_CONCAT => self.cfg.libcall_mask & LC_CONCAT != 0,
             _ => true,
         })
     }
@@ -16089,6 +16125,9 @@ impl Rec {
             L::RAWSET if self.cfg.f2raw => self.lib_rawset(vm, idx, a, nargs, wanted, addr),
             L::TBL_MOVE if self.cfg.libcall_mask & 64 != 0 => {
                 self.lib_tmove(vm, idx, a, nargs, wanted, addr)
+            }
+            L::TBL_CONCAT if self.cfg.libcall_mask & LC_CONCAT != 0 => {
+                self.lib_tconcat(vm, idx, a, nargs, wanted, addr)
             }
             L::TBL_UNPACK if self.cfg.libcall_mask & 32 != 0 => {
                 self.lib_tunpack(vm, idx, a, nargs, wanted, addr)
@@ -16158,7 +16197,8 @@ impl Rec {
             return false;
         };
         let fb = fs.get().as_bytes();
-        let Some(kinds) = rn_std::lib_string::jit_fmt_shape(fb) else {
+        let ext = self.cfg.libcall_mask & LC_FMTEXT != 0;
+        let Some(kinds) = rn_std::lib_string::jit_fmt_shape(fb, ext) else {
             return false;
         };
         if kinds.len() != nargs - 1 {
@@ -16167,10 +16207,8 @@ impl Rec {
         let mut vals = Vec::with_capacity(3);
         for (j, &k) in kinds.iter().enumerate() {
             let v = vm.slot(a + 2 + j);
-            match (k, ty_of_value(&v)) {
-                (0, Some(Ty::Int))
-                | (1, Some(Ty::ShrStr | Ty::LngStr | Ty::Int))
-                | (2, Some(Ty::ShrStr | Ty::LngStr | Ty::Int)) => vals.push(v),
+            match ty_of_value(&v) {
+                Some(t) if fmt_arg_ok(k, t, ext) => vals.push(v),
                 _ => return false,
             }
         }
@@ -16205,16 +16243,11 @@ impl Rec {
         let mut ops = [nil; 5];
         let mut tys = [Ty::Nil; 5];
         let mut vals = Vec::with_capacity(5);
-        let kinds = rn_std::lib_string::jit_fmt_shape(fb).ok_or(AbortReason::Diverge)?;
+        let ext = self.cfg.libcall_mask & LC_FMTEXT != 0;
+        let kinds = rn_std::lib_string::jit_fmt_shape(fb, ext).ok_or(AbortReason::Diverge)?;
         for (j, &k) in kinds.iter().enumerate() {
             let (r, t) = self.rd(vm, a + 2 + j)?;
-            let ok = matches!(
-                (k, t),
-                (0, Ty::Int)
-                    | (1, Ty::ShrStr | Ty::LngStr | Ty::Int)
-                    | (2, Ty::ShrStr | Ty::LngStr | Ty::Int)
-            );
-            if !ok {
+            if !fmt_arg_ok(k, t, ext) {
                 return Err(self.nyi());
             }
             ops[j] = r;
@@ -16894,6 +16927,9 @@ impl Rec {
         wanted: i32,
         addr: usize,
     ) -> R<usize> {
+        if self.cfg.libcall_mask & LC_CHARN != 0 && self.cfg.tfmt && (4..=5).contains(&nargs) {
+            return self.lib_str_char_n(vm, idx, a, nargs, wanted, addr);
+        }
         // BUNDLE-H (`libcall`): two or three arguments are one `LIB` op of kind `CHAR2` / `CHAR3`
         if nargs != 1 && !(self.cfg.libcall && (2..=3).contains(&nargs)) {
             return Err(self.nyi());
@@ -16956,6 +16992,89 @@ impl Rec {
             2 => self.lib_op(lib::CHAR2, Ty::ShrStr, ops[0], ops[1], None, hint)?,
             _ => self.lib_op(lib::CHAR3, Ty::ShrStr, ops[0], ops[1], Some(ops[2]), hint)?,
         };
+        self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
+    }
+
+    /// `string.char` of four or five integers: the `FMT` helper over the format `"%c%c%c%c[%c]"`, whose bytes are those of `string.char`
+    /// for codes in `0..=255`; each code is guarded to that range (`%c` would truncate where `string.char` raises).
+    fn lib_str_char_n(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        addr: usize,
+    ) -> R<usize> {
+        let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
+        let Some(id) = rn_std::lib_string::jit_fmt_register(&b"%c%c%c%c%c"[..2 * nargs]) else {
+            return Err(AbortReason::CFunc); // the registry is full
+        };
+        let nil = self.b.ir.konst(KVal::Pri(Ty::Nil));
+        let mut ops = [nil; 5];
+        let k256 = self.kint(256);
+        for (j, o) in ops.iter_mut().enumerate().take(nargs) {
+            let (n, vn) = self.lib_int_arg(vm, a + 1 + j)?;
+            if !(0..=255).contains(&vn) {
+                return Err(self.nyi()); // "value out of range"
+            }
+            if !mutants::active("charn_guard_skip") {
+                self.guard(TOp::Ult, Ty::I64, n, k256, 0)?;
+            }
+            *o = n;
+        }
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let link = self.lib_op(lib::FMTX, Ty::Int, ops[2], ops[3], Some(ops[4]), hint)?;
+        let r = self.lib_op(
+            lib::FMT_BASE + 64 + id as u32,
+            Ty::ShrStr,
+            ops[0],
+            ops[1],
+            Some(link),
+            hint,
+        )?;
+        self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
+    }
+
+    /// `table.concat(t)` (no separator: the buffer idiom) of a table without a metatable: one `LIB` op of kind `CONCAT` (the helper
+    /// reads the elements and answers 0, so the guard exits and the interpreter runs the call, for anything but a plain success).
+    /// Every other shape is a plain C call, as with the bit off: with a separator the recording buys nothing on the measured programs
+    /// and `real/wordfreq` compiles 4 % more for it.
+    fn lib_tconcat(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        addr: usize,
+    ) -> R<usize> {
+        // (5.4: the library's `#t` moves the array limit `alimit`, which the recorder's table model does not follow, so no recording there)
+        if nargs != 1 || cfg!(rustynail_lua54) {
+            return self.lib_unrecorded(idx);
+        }
+        let Some(tbl) = vm.slot(a + 1).as_table() else {
+            return self.lib_unrecorded(idx);
+        };
+        if tbl.metatable().is_some() {
+            return self.lib_unrecorded(idx);
+        }
+        let Some(len) = concat_len(tbl, &*vm.st) else {
+            return self.lib_unrecorded(idx);
+        };
+        let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
+        let (t, tt) = self.rd(vm, a + 1)?;
+        if tt != Ty::Tab {
+            return Err(self.nyi());
+        }
+        let rty = if len > rn_core::string::MAX_SHORT_LEN {
+            Ty::LngStr
+        } else {
+            Ty::ShrStr
+        };
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let z = self.kint(0);
+        let r = self.lib_op(lib::CONCAT, rty, t, z, None, hint)?;
         self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
     }
 
