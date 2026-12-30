@@ -6868,12 +6868,6 @@ pub fn abort_v2(st: &mut State, id: TrId) {
     finish_abort(st, id, "V2Nyi", AbortKind::V2);
 }
 
-/// Section 173AH: a root or side recording refused a varying divisor: the next one does not specialise, so like [`abort_v2`] there is no penalty (a
-/// penalty delays the head and changes which traces form around it).
-pub fn abort_modk(st: &mut State, id: TrId) {
-    finish_abort(st, id, "ModkVariant", AbortKind::V2);
-}
-
 /// Like [`abort_recording`] for an `Unstable` re-record (no penalty, `rerec += 1`, the next back-edge records again).
 pub fn abort_unstable(st: &mut State, id: TrId) {
     finish_abort(st, id, "Unstable", AbortKind::Unstable);

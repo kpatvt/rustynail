@@ -21932,8 +21932,8 @@ previous one (instructions 2189 M -> 4319 M on a loop with nine phases, cycles +
 that instruction unspecialised: 2041 M. A side trace without the specialisation is not enough: it links back to a root whose entry checks the old
 divisor, and the head ends `Ineffective` and blacklisted. Test `z173_modk_variant_programs`, mutant `modk_hot_keep`.
 
-The `ModkVariant` abort itself carries no penalty (`cache::abort_modk`, like the v2 fallback): the next recording cannot fail the same way, and
-the `Wait` penalty delayed the head enough to change which traces formed around it (a `gcd` loop: +4.5 % instructions against `modk=0`, now equal).
+The `ModkVariant` abort keeps the ordinary `Wait` penalty. Dropping it was tried: it removed +4.5 % instructions on a small `gcd` loop but
+changed which traces formed in `corpus2/heldout/sudoku_solver` (+33 % instructions), so it was reverted.
 
 ## 174AI. `regcall` bit 1: dedicated register entries of short-string `<` / `<=` (2026-12-06, branch `jit-gap174ai`, base main dd751127)
 

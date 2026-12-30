@@ -1670,7 +1670,6 @@ fn finish_outcome(st: &mut State) {
         RecOutcome::Aborted(why) => match why {
             // section 130V: the v2 recorder met a form it does not cover: the old recorder records the head / exit at its next trigger, no penalty
             AbortReason::V2Nyi => cache::abort_v2(st, act.id),
-            AbortReason::ModkVariant => cache::abort_modk(st, act.id),
             AbortReason::Unstable => cache::abort_unstable(st, act.id),
             AbortReason::Reroot if !act.side => cache::abort_reroot(st, act.id),
             AbortReason::FnShort if !act.side => {
