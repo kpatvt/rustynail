@@ -956,7 +956,7 @@ impl RecOpts {
             closrec_ext: l.closrec & 2 != 0,
             tailx: 3,
             idxdeep: 7,
-            gfor_inl: !cfg!(rustynail_lua54),
+            gfor_inl: true,
             gfor_lua: true,
             depth_stitch: true,
             leaf_depth: l.leafdepth,

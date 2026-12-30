@@ -931,7 +931,7 @@ impl Cx<'_> {
         if cells.free == 0
             || g.total == 0
             || b > 3
-            || (arr && (self.env.tnew_fast & 4 == 0 || b != 0 || c > 4 || cfg!(rustynail_lua54)))
+            || (arr && (self.env.tnew_fast & 4 == 0 || b != 0 || c > 4))
             || TNEW_GENERIC_MUTANTS.iter().any(|m| mutants::active(m))
             || !self.enc.as_deref().is_some_and(|e| e.fe_ok())
         {
@@ -949,7 +949,12 @@ impl Cx<'_> {
         let Some(counted) = rn_core::table::new_table_bytes(c, n as u32).map(|x| x as i32) else {
             return false;
         };
-        let acap = if c <= 2 { 4usize } else { c as usize };
+        // (5.4 arrays have no spare capacity: `arrcap(c) == c`, and the constructor's `alimit` is `c`)
+        let acap = if c <= 2 && !cfg!(rustynail_lua54) {
+            4usize
+        } else {
+            c as usize
+        };
         let head2 = (cells.free + 8 * (9 * acap + 4).div_ceil(16)) as u64;
         // (MUTANT `fastemit_tnew_class`: the block is popped off the list of the next size class)
         let class_off = 8 * usize::from(mutants::active("fastemit_tnew_class"));
@@ -985,7 +990,8 @@ impl Cx<'_> {
         };
         let (a_arg, b_arg) = (ALLOC_TNEW | b << 8, c);
         let budget = self.env.budget_reg;
-        let noff = rn_core::table::CO_HASH_OFF as i32;
+        let lf = rn_core::table::CO_HASH_OFF as i32;
+        let noff = lf + rn_core::table::CO_SMALL_PREFIX as i32;
         // (MUTANT `fastemit_tnew_hdr`: the size exponent of the node part is one too large in the header word)
         let hdr = i32::from(LUA_VTABLE)
             | i32::from(rn_core::meta::MASKFLAGS | if n == 0 { table::BITDUMMY } else { 0 }) << 16
@@ -1050,6 +1056,11 @@ impl Cx<'_> {
             e.lea_raw(r, rm(d, noff));
         }
         e.st_raw(W::B8, rm(d, table::NODE as i32), Src::V(r));
+        // (as `Cx::tnew_fast`: the 5.4 `lastfree` word)
+        if cfg!(rustynail_lua54) && n != 0 {
+            e.lea_raw(r, rm(d, noff + (n * node::SIZE) as i32));
+            e.st_raw(W::B8, rm(d, lf), Src::V(r));
+        }
         if arr {
             e.st_raw(W::B4, rm(d, table::ASIZE as i32), Src::Imm(c as i32));
             e.ld_raw(r, W::B8, rm(d, table::ARRAY as i32));
@@ -1058,7 +1069,7 @@ impl Cx<'_> {
             e.st_raw(
                 W::B4,
                 rm(r, table::LENHINT as i32),
-                Src::Imm((c / 2) as i32),
+                Src::Imm(if cfg!(rustynail_lua54) { c } else { c / 2 } as i32),
             );
             for k in 0..c as usize {
                 e.st_raw(

@@ -2477,3 +2477,18 @@ the chain IS caught, but only when the poison also hits frames whose constants a
 have `top = func + 1 + maxstacksize` and `kcache = proto.k`. `Heap::verify()` checks that now, and `tests/lazyci/bk_obs5.lua` (`bk_obs3` plus one collector step inside the inlined callee) runs under `RUSTYNAIL_GC_VERIFY=1`
 in `bk_lazy_programs`. The unmutated build passes it; the mutant aborts the child. The stale `top` is also a latent hazard the verifier now guards (the stack shrink of a collector cycle inside the callee is computed from `ci->top`).
 No equivalence proof is needed or claimed.
+
+## C73: Lua 5.4 gap work, round 2 (2026-12-30): four 5.4-only restrictions lifted
+
+Instruction counts (`perf stat instructions:u`, `RUSTYNAIL_SEED=0`, plain release build) of all 223 programs against the builds of the base commit.
+
+* **Float reductions.** Two gates kept 5.4 out of the vectorised pre-loop: the bounds check was hoisted only when two or more checks were covered, and the vector loop asked
+  for `ALOAD_FARR` (5.4 has no float arrays). The vector loop tests every 4-slot tag word itself, so a checked load serves. `licm_expr` 0.40, `type_late_stable` 0.39,
+  `dot` 0.50 (all then equal to 5.5). Price of the single-check hoist: `lib/type_call`, `lib/tsort_int`, `lib/tsort_cmp` +2 to +3 %.
+* **Co-allocated tables** (header and hash part in one block) and the inline `TNEW` of traces, both hash-only and array constructors. They were off because
+  `co_inline` read the node address residue mod 16 and a separate 5.4 node vector (8-byte `lastfree` prefix) has the inline residue: 5.4 compares with the one address an
+  inline part can have. The inline emitters write the `lastfree` word, give arrays no spare capacity and set `alimit = c`.
+  `lib/setmt` 0.53, `alloc_ctor` 0.68, `metamethods` 0.69, `binary_trees` 0.71.
+* **Generic `for` in inlined callees** (`gfor_inl`, was `!lua54`): `regex_nfa` 0.54. No program more than 2 % worse.
+* **Left.** `table_template` (sunk tables rebuilt from an image) stays 5.5-only. Still well behind 5.5 relative to PUC: `forth_vm`, `awfy/storage`, `classic_vector`,
+  `tinsert_append`, `event_promise` (1.5-1.8x our 5.5 instructions), not root-caused. `lib/setmt` still spends about 1.4x the instructions of 5.5.

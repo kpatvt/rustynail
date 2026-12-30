@@ -1167,11 +1167,7 @@ impl Heap {
     /// class, add `48 + sizehash_bytes(ls)` to `Mem::total`, initialise header and nodes, link the table at the head of `allgc`.
     #[cfg(feature = "jit_trace")]
     pub fn jit_tnew_cells(&self) -> JitTnewCells {
-        let maxl = if cfg!(rustynail_lua54) {
-            0
-        } else {
-            crate::table::coalloc()
-        };
+        let maxl = crate::table::coalloc();
         match self.mem.pool_free_lists() {
             Some(free) if maxl != 0 => JitTnewCells {
                 free,

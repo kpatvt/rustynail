@@ -1459,11 +1459,10 @@ impl<'a> Em<'a> {
                 found.push((n, i.b, k0, c));
             }
         }
-        // (5.4: a single covered check is not worth the three guards of the pre-roll: loops that leave the trace after one or two iterations
-        // (`lib/type_call`, `lib/tsort_int`) cost 3-5 % more instructions with it, the long ones save one `ULT` per iteration; with two covered
-        // checks (a load and a store, two tables) the hoist pays for itself. 5.4 only because the alias of `ctl_pairs` made the hoist
-        // reachable for the loops of the control variable; 5.5 keeps its policy.)
-        if found.len() >= if cfg!(rustynail_lua54) { 2 } else { 1 } {
+        // (One covered check is enough on both versions. 5.4 once asked for two: loops that leave the trace after one or two iterations
+        // (`lib/type_call`, `lib/tsort_int`) cost 2-3 % more instructions with the pre-roll guards. But a check left in the body keeps the
+        // float reduction loops out of the vectorised pre-loop, which cost 2-2.5x.)
+        if !found.is_empty() {
             // one snapshot at the loop top for all the guards of this loop
             let sn = Snap {
                 pc: self.src.head.1,
