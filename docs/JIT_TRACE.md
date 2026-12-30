@@ -4900,6 +4900,12 @@ real_dis_mips 5.4 (+2.2 % instructions, +4.5 % cycles) and roguelike_turns 5.4 (
 separates them from the paying grants. **The price:** T3's gain on vending_fsm shrinks from -5.1 % to -2.0 % instructions (5.5; 5.4 -11.0 % to
 -9.6 %), on regex_nfa from -4.3 % to -0.75 % (5.5), on lua_lexer from -3.1 % to -2.5 %; oop_mixins, heapsort and richards 250 keep theirs.
 
+### 40.3 `heatside` 16 (supersedes the 12 of 40.2)
+
+The process value is 16. Re-measured against 12 (one `jit-knobs` build, `RUSTYNAIL_SEED=0`, `perf stat`, instructions M / cycles M, 12 -> 16):
+regex_nfa 3352.8 / 610 -> 2938.9 / 526, oop_mixins 3538 / 1033 -> 3489 / 1003, vending_fsm 2868 / 831 -> 2835 / 820, lua_lexer 2210 / 566 ->
+2190 / 567, richards 125.6 / 46.0 -> 126.4 / 46.7 (the only loss), roguelike_turns, heapsort and real_dis_mips unchanged in instructions.
+
 ## 41. N1, the trace loop-body diet (docs/STUDY_LUAJIT_GAP_2.md section 4; 2026-11-23, base 432a77d)
 
 The study counted one array-loop iteration of `jit-trace/type_entry_stable` (`for j = 1, m do a = a + t[j] * 0.5 end`): 21 instructions per iteration for
@@ -21916,6 +21922,18 @@ no program above +/-1 % except `str_lt_short` (-20.9 % plain, -21.4 % PGO) and `
 | `corpus/astar_jumper` | 3.714 G / 3.651 G | 1.532 G / 1.535 G | 3.530 G / 3.546 G | 1.476 G / 1.451 G |
 | `corpus2/heldout/bigint_rsa` | 4.9458 G / 4.9468 G | 1.020 G / 1.015 G | 4.212 G / 4.213 G | 0.844 G / 0.845 G |
 | `corpus2/dev/memo_cache` | 4.428 G / 4.391 G | 1.426 G / 1.377 G | 3.958 G / 3.921 G | 1.260 G / 1.231 G |
+
+### 173AH.1 A divisor that varies between phases
+
+The 173AH rule covers a write to the divisor on the recorded path. A divisor written elsewhere (a cold branch: constant for thousands of
+iterations, then another value) passed it, and each new value made the guard hot: the side trace specialised the new value and was chained to the
+previous one (instructions 2189 M -> 4319 M on a loop with nine phases, cycles +68 %). Now a hot exit at an instruction that was specialised
+(`record::modk_site_hot`, keyed by instruction address, once per site) flushes the family with `Unsink` (no penalty) and the next recording leaves
+that instruction unspecialised: 2041 M. A side trace without the specialisation is not enough: it links back to a root whose entry checks the old
+divisor, and the head ends `Ineffective` and blacklisted. Test `z173_modk_variant_programs`, mutant `modk_hot_keep`.
+
+The `ModkVariant` abort itself carries no penalty (`cache::abort_modk`, like the v2 fallback): the next recording cannot fail the same way, and
+the `Wait` penalty delayed the head enough to change which traces formed around it (a `gcd` loop: +4.5 % instructions against `modk=0`, now equal).
 
 ## 174AI. `regcall` bit 1: dedicated register entries of short-string `<` / `<=` (2026-12-06, branch `jit-gap174ai`, base main dd751127)
 

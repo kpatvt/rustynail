@@ -580,7 +580,8 @@ pub fn stub_step(
             if hooked {
                 return (w, StubStep::Handler);
             }
-            (w.wrapping_add(1), StubStep::Quiet)
+            // (like `link_mat_stub`, which does not count: no side trace or hot policy reads the count)
+            (w, StubStep::Quiet)
         }
     }
 }

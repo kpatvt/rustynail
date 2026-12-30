@@ -925,7 +925,7 @@ pub const POLYWAIT_PROCESS: u32 = 2;
 /// See [`POLYSIDE_PROCESS`].
 pub const POLYFRAMES_PROCESS: u32 = 2;
 /// Section 39.2 (T3, `heatside`): process values of [`TrLimits::heatside`] / [`TrLimits::heatwait`] / [`TrLimits::heatbudget`] (also the struct defaults).
-/// **12** since section 40 (48 in section 39.2: +3.8 % cycles on `awfy/richards`, +1.7 % instructions `roguelike_turns`).
+/// **16** (docs/JIT_TRACE.md section 40.3; 48 in section 39.2 cost +3.8 % cycles on `awfy/richards`, 12 in section 40.2 cost `regex_nfa`).
 pub const HEATSIDE_PROCESS: u32 = 16;
 /// See [`HEATSIDE_PROCESS`].
 pub const HEATWAIT_PROCESS: u32 = 16;
@@ -6868,6 +6868,12 @@ pub fn abort_v2(st: &mut State, id: TrId) {
     finish_abort(st, id, "V2Nyi", AbortKind::V2);
 }
 
+/// Section 173AH: a root or side recording refused a varying divisor: the next one does not specialise, so like [`abort_v2`] there is no penalty (a
+/// penalty delays the head and changes which traces form around it).
+pub fn abort_modk(st: &mut State, id: TrId) {
+    finish_abort(st, id, "ModkVariant", AbortKind::V2);
+}
+
 /// Like [`abort_recording`] for an `Unstable` re-record (no penalty, `rerec += 1`, the next back-edge records again).
 pub fn abort_unstable(st: &mut State, id: TrId) {
     finish_abort(st, id, "Unstable", AbortKind::Unstable);
@@ -9422,6 +9428,22 @@ pub fn exit_hot_policy(
         };
         if code != 0 && d.tr.numsites.borrow_mut().insert(code) {
             NUMW_SITES.with(|c| c.set(c.get() + 1));
+            request_flush(st, family, FlushWhy::Unsink);
+            return HotAction::Flushed;
+        }
+    }
+    if out.count == hot {
+        let code = snap
+            .frames
+            .last()
+            .map_or(snap.code_or(meta.root_code), |f| f.code);
+        if !code.is_null() && super::record::modk_site_hot(code as u64 + 4 * u64::from(snap.pc)) {
+            vlog(d, || {
+                format!(
+                    "modk: exit {} (pc {}) hot: the divisor varies",
+                    out.exitno, snap.pc
+                )
+            });
             request_flush(st, family, FlushWhy::Unsink);
             return HotAction::Flushed;
         }

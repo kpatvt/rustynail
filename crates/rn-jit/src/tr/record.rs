@@ -1145,8 +1145,22 @@ thread_local! {
     static NOATG: RefCell<std::collections::HashSet<(usize, u32)>> = RefCell::new(std::collections::HashSet::new());
     /// Section 173AH: heads (entry proto, pc) whose recording ended in [`AbortReason::ModkVariant`]: recorded without the `modk` divisor specialisation from then on.
     static NOMODK: RefCell<std::collections::HashSet<(usize, u32)>> = RefCell::new(std::collections::HashSet::new());
+    /// `%` / `//` instructions (by address) recorded with a specialised divisor; true once an exit there became hot (see [`modk_site_hot`]).
+    static MODK_SITES: RefCell<std::collections::HashMap<u64, bool>> = RefCell::new(std::collections::HashMap::new());
     static REC: RefCell<Option<Box<Rec>>> = const { RefCell::new(None) };
     static OUT: RefCell<Option<(u64, RecOutcome)>> = const { RefCell::new(None) };
+}
+
+/// An exit of the instruction at address `site` became hot. True, once per site, when that instruction was specialised for a divisor: the divisor
+/// changes at run time, so the family must be recorded again without the specialisation. A side trace cannot replace it: it would link back to a
+/// root whose entry checks the old divisor (or, specialising again, chain one more trace to every new value).
+pub(crate) fn modk_site_hot(site: u64) -> bool {
+    !mutants::active("modk_hot_keep")
+        && MODK_SITES.with(|n| {
+            n.borrow_mut()
+                .get_mut(&site)
+                .is_some_and(|hot| !std::mem::replace(hot, true))
+        })
 }
 
 /// Section 111B-R (`RPOOL`): the containers of the last recording of this thread, emptied, for the next one.
@@ -2017,6 +2031,8 @@ struct Rec {
     /// P2 bundle 2 (`uvsep`): identity (1, 2, ...) of each real `UpVal` address a `UREF` of this recording names.
     uv_ids: HashMap<usize, u32>,
     cur_pc: u32,
+    /// Address of the code of the prototype `cur_pc` is in.
+    cur_code: u64,
     cur_op: u8,
     cur_snap: Option<u32>,
     /// Length of the IR when the instruction being recorded began (5.4: the BITRAS guard of an array access looks for table-length
@@ -2809,6 +2825,7 @@ impl Rec {
             uv_cells: std::mem::take(&mut sp.uv_cells),
             uv_ids: HashMap::default(),
             cur_pc: 0,
+            cur_code: 0,
             cur_op: 0,
             cur_snap: None,
             insn_ir_start: 0,
@@ -3015,6 +3032,7 @@ impl Rec {
                 uv_cells: _,
                 uv_ids: _,
                 cur_pc: _,
+                cur_code: _,
                 cur_op: _,
                 cur_snap: _,
                 insn_ir_start: _,
@@ -4345,6 +4363,7 @@ impl Rec {
         }
         self.cost.push(cost);
         self.cur_pc = at;
+        self.cur_code = vm.code.as_ptr() as u64;
         if !mm_follower && self.cfg.mm {
             // N3b: the state a metamethod called by this step would restart from (section 111B-R, `RSTEP`: the journal of the step's changes
             // instead of a copy; debug builds keep the copy as the oracle of `mm_push`)
@@ -7427,8 +7446,10 @@ impl Rec {
                 // Section 171AF (`modk` bit 0): a divisor that is a local (loop invariant in the loops this is for) holding a power of two or a
                 // magic-able constant is guarded `== c` (peeled out of the loop) and the operation uses the constant: no `idiv`, no zero / -1 tests
                 let mut b = b;
+                let site = self.cur_code + 4 * u64::from(self.cur_pc);
                 if self.cfg.modk & 1 != 0
                     && self.modk_ok
+                    && !MODK_SITES.with(|n| n.borrow().get(&site) == Some(&true))
                     && TraceIr::is_ins(b)
                     && self.b.ir.at(b).op == TOp::Sload
                 {
@@ -7444,6 +7465,9 @@ impl Rec {
                             if !mutants::active("modk_guard_off") {
                                 self.guard(TOp::Eq, Ty::I64, b, kc, 0)?;
                             }
+                            MODK_SITES.with(|n| {
+                                n.borrow_mut().entry(site).or_insert(false);
+                            });
                             b = kc;
                         }
                     }

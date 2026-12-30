@@ -454,6 +454,8 @@ pub const NAMES: &[&str] = &[
     "modk_fmod_noguard",
     // Section 173AH: a divisor local written by the recorded path (a loop index) is still specialised (the guard fails at every iteration)
     "modk_variant_ok",
+    // a hot divisor guard keeps the specialisation and gets side traces like any other exit
+    "modk_hot_keep",
     // Section 179AN (`entrytrim`): the memory form of the `entry_ok` count adds 2; the direct zero-bias loop exit is also taken at the end of a chunk with a nonzero bias
     "entrytrim_ok_inc2",
     "entrytrim_direct_with_bias",
@@ -1974,7 +1976,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1282);
+        assert_eq!(NAMES.len(), 1283);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();

@@ -3017,7 +3017,7 @@ fn t3_heatside_policy() {
             HEATBUDGET_PROCESS,
             HEATDEPTH_PROCESS
         ),
-        (12, 16, 64, 8)
+        (16, 16, 64, 8)
     );
     for (env, want) in [
         (

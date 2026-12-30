@@ -2236,6 +2236,11 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "z173_modk_variant_programs")],
     },
     Row {
+        name: "modk_hot_keep",
+        owner: "173AH",
+        dets: &[d("tr_core", "z173_modk_variant_programs")],
+    },
+    Row {
         name: "entrytrim_ok_inc2",
         owner: "179AN",
         dets: &[d("tr_asm", "hand_entry_ok_saturates_instead_of_wrapping")],
