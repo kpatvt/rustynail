@@ -14096,6 +14096,31 @@ end
 "####,
     },
     Prog {
+        name: "lc_kstr",
+        small: true,
+        src: r####"
+-- long string constants on trace: loaded, returned, stored, compared, concatenated, used as keys and as library arguments.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local function k1(n) local acc, t, h = 0, {}, {} for i = 1, n do
+  local s = "a long string constant of more than forty characters, number one"
+  local u = "a long string constant of more than forty characters, number two"
+  t[i % 5 + 1] = (i % 3 == 0) and s or u
+  h[s] = (h[s] or 0) + 1 h[u] = (h[u] or 0) + 2
+  if s == u then acc = acc + 1000 end
+  if t[i % 5 + 1] == s then acc = acc + 1 end
+  if s < u then acc = acc + 1 end
+  acc = acc + #s + #(s .. i) + s:byte(3) + #string.format("%s|%d", u, i) + #u:sub(1, 45) + (u:find("two", 1, true) or 0)
+end return acc, h["a long string constant of more than forty characters, number one"], t[1], t[2] end
+P(k1(500))
+local function k2(i) if i % 7 == 0 then return "the first of two long results, well over forty bytes" end return "the second of two long results, well over forty bytes" end
+local function k3(n) local t = {} for i = 1, n do local s = k2(i) t[s] = (t[s] or 0) + 1 local w = setmetatable({ s }, nil) if #w[1] ~= #s then t.bad = true end end
+  return t["the first of two long results, well over forty bytes"], t["the second of two long results, well over forty bytes"], t.bad end
+P(k3(500))
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_lib2",
         small: true,
         src: r####"

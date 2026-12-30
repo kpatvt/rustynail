@@ -7358,7 +7358,7 @@ impl Rec {
             Ty::Int => self.kint(v.as_int().unwrap_or(0)),
             Ty::Num => self.b.ir.knum(v.as_float().unwrap_or(0.0)),
             Ty::Nil | Ty::False | Ty::True => self.b.ir.konst(KVal::Pri(ty)),
-            Ty::ShrStr => {
+            Ty::ShrStr | Ty::LngStr => {
                 let key = (self.frames[self.cur_depth].proto, idx);
                 if let Some(&r) = self.kstr.get(&key) {
                     r
@@ -7369,7 +7369,7 @@ impl Rec {
                         .konst(KVal::Ptr(payload_bits(&v, ty), PtrKind::Raw));
                     let r = self.b.emit_raw(Ins {
                         op: TOp::Kptr,
-                        t: Ty::ShrStr,
+                        t: ty,
                         flags: 0,
                         a,
                         b: NOREF,

@@ -15209,6 +15209,12 @@ fn lc_lib2_matrix() {
     assert!(!compare(ba_jobs("lc_lib2", &["", "libcall=4095"])).is_empty());
 }
 
+/// Long string constants recorded as `KPTR` of a long string (`lc_kstr`).
+#[test]
+fn lc_kstr_matrix() {
+    assert!(!compare(ba_jobs("lc_kstr", &[""])).is_empty());
+}
+
 /// BUNDLE-H `libcall`: n-ary `string.char`, `math.random()`, `string.lower` / `upper` / `reverse` / `rep`, `type`, string compares on trace (`bh_lib`): the program
 /// in every trace mode with verification, exit storms, budgets, GC stress 1 and 2 in both collector modes, the stack-move stress and the emulator; the
 /// recorded calls alone (1), with the lean entries (3), with the inline forms (7), with `rep` (15), and off (the control).
