@@ -18118,7 +18118,16 @@ impl Rec {
                         MatchCap::Many(_) => (0, None),
                     })
                     .collect();
-                return self.lib_matchn(vm, idx, a, nargs, wanted, (func_rel, top_rel), [s, p, init], &spans);
+                return self.lib_matchn(
+                    vm,
+                    idx,
+                    a,
+                    nargs,
+                    wanted,
+                    (func_rel, top_rel),
+                    [s, p, init],
+                    &spans,
+                );
             }
             f => f,
         };
@@ -18189,7 +18198,8 @@ impl Rec {
             return self.lib_unrecorded(idx);
         }
         let (sv, pv, rv) = (vm.slot(a + 1), vm.slot(a + 2), vm.slot(a + 3));
-        let (Some(s), Some(p), Some(repl)) = (sv.as_strref(), pv.as_strref(), rv.as_strref()) else {
+        let (Some(s), Some(p), Some(repl)) = (sv.as_strref(), pv.as_strref(), rv.as_strref())
+        else {
             return self.lib_unrecorded(idx);
         };
         let (s, p, repl) = (s.get(), p.get(), repl.get());
