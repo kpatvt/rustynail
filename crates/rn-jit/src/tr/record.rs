@@ -17596,7 +17596,7 @@ impl Rec {
         addr: usize,
     ) -> R<usize> {
         if nargs != 2 {
-            return Err(self.nyi()); // the positional form shifts elements
+            return self.lib_unrecorded(idx); // the positional form shifts elements: a plain C call
         }
         let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
         let t = self.rd(vm, a + 1)?;

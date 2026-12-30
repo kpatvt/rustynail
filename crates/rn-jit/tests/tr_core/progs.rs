@@ -14137,6 +14137,22 @@ local function c6(n) local u = { 1, 2, 3 } for i = 1, n do if i == 200 then u[2]
 P(pcall(c6, 400))
 local function c7(n) local x for i = 1, n do x = concat({ "a", "b" }, i > 100 and 7 or "+") end return x end
 P(c7(300))
+-- positional `table.insert` in a hot loop (a plain C call of the trace): front, middle, end, growth, out of bounds
+local insert = table.insert
+local function p1(n)
+  local t, acc = {}, 0
+  for i = 1, n do
+    insert(t, 1, i)
+    insert(t, #t // 2 + 1, -i)
+    insert(t, #t + 1, "e")
+    acc = acc + t[1] + t[#t // 2] + #t
+    if #t > 60 then t = {} end
+  end
+  return acc, concat(t, ",")
+end
+P(p1(400))
+local function p2(n) local t = { 1, 2 } for i = 1, n do insert(t, i > 200 and 1000 or 2, i) end return #t end
+P(pcall(p2, 300))
 print(concat(out, "\n"))
 "####,
     },
