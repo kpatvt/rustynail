@@ -1711,6 +1711,8 @@ pub fn abort(st: &mut State, why: Abort, token: u64) {
 const LC_CONCAT: u32 = 4096;
 /// `libcall` bit 13: `string.format` float / precision / sign items recorded.
 const LC_FMTEXT: u32 = 8192;
+/// `libcall` bit 14: `string.char` of four or five codes recorded.
+const LC_CHARN: u32 = 16384;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
@@ -16874,6 +16876,9 @@ impl Rec {
         wanted: i32,
         addr: usize,
     ) -> R<usize> {
+        if self.cfg.libcall_mask & LC_CHARN != 0 && self.cfg.tfmt && (4..=5).contains(&nargs) {
+            return self.lib_str_char_n(vm, idx, a, nargs, wanted, addr);
+        }
         // BUNDLE-H (`libcall`): two or three arguments are one `LIB` op of kind `CHAR2` / `CHAR3`
         if nargs != 1 && !(self.cfg.libcall && (2..=3).contains(&nargs)) {
             return Err(self.nyi());
@@ -16936,6 +16941,47 @@ impl Rec {
             2 => self.lib_op(lib::CHAR2, Ty::ShrStr, ops[0], ops[1], None, hint)?,
             _ => self.lib_op(lib::CHAR3, Ty::ShrStr, ops[0], ops[1], Some(ops[2]), hint)?,
         };
+        self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
+    }
+
+    /// `string.char` of four or five integers: the `FMT` helper over the format `"%c%c%c%c[%c]"`, whose bytes are those of `string.char`
+    /// for codes in `0..=255`; each code is guarded to that range (`%c` would truncate where `string.char` raises).
+    fn lib_str_char_n(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        addr: usize,
+    ) -> R<usize> {
+        let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
+        let Some(id) = rn_std::lib_string::jit_fmt_register(&b"%c%c%c%c%c"[..2 * nargs]) else {
+            return Err(AbortReason::CFunc); // the registry is full
+        };
+        let nil = self.b.ir.konst(KVal::Pri(Ty::Nil));
+        let mut ops = [nil; 5];
+        let k256 = self.kint(256);
+        for (j, o) in ops.iter_mut().enumerate().take(nargs) {
+            let (n, vn) = self.lib_int_arg(vm, a + 1 + j)?;
+            if !(0..=255).contains(&vn) {
+                return Err(self.nyi()); // "value out of range"
+            }
+            if !mutants::active("charn_guard_skip") {
+                self.guard(TOp::Ult, Ty::I64, n, k256, 0)?;
+            }
+            *o = n;
+        }
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let link = self.lib_op(lib::FMTX, Ty::Int, ops[2], ops[3], Some(ops[4]), hint)?;
+        let r = self.lib_op(
+            lib::FMT_BASE + 64 + id as u32,
+            Ty::ShrStr,
+            ops[0],
+            ops[1],
+            Some(link),
+            hint,
+        )?;
         self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
     }
 

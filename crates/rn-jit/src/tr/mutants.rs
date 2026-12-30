@@ -801,6 +801,7 @@ pub const NAMES: &[&str] = &[
     "tconcat_last_skip",
     "tconcat_kind_skip",
     "tfmt_float_as_int",
+    "charn_guard_skip",
     "cleanup_third_dead",
     "cleanup_third_stale",
     // C39: `innerretry`
@@ -1981,7 +1982,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1287);
+        assert_eq!(NAMES.len(), 1288);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();
