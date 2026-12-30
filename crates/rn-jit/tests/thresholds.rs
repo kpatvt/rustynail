@@ -78,7 +78,8 @@ fn native_tail_call_installing_a_hook_returns_to_c_in_on_mode() {
 fn loop_compiles_after_the_back_edge_threshold() {
     let (r, s) = run("local a = 0 for i = 1, 10 do a = i end return a");
     assert_eq!((r.as_str(), s.compiled), ("10", 0), "{s:?}");
-    let (r, s) = run("local a = 0 for i = 1, 5000 do a = i end return a");
+    // (through a table: a pure integer loop takes the direct path of `tr/pure_loop.rs` and compiles nothing)
+    let (r, s) = run("local a, t = 0, {} for i = 1, 5000 do t[1] = i a = t[1] end return a");
     assert_eq!(r, "5000");
     assert_eq!(s.compiled, 1, "{s:?}");
     assert!(s.osr_enters >= 1, "{s:?}");

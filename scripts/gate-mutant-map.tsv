@@ -683,9 +683,9 @@ det	crates/rn-jit/tests/tr_core.rs	h1_frame_side_thresholds	2678	fck_ignored
 site	crates/rn-jit/src/tr/record.rs	end_exit	11823	framemin_ignored
 det	crates/rn-jit/tests/tr_core.rs	h1_frame_side_thresholds	2678	framemin_ignored
 site	crates/rn-jit/src/tr/opt_loop.rs	run_fwd_ex	232	sidefwd_off
-det	crates/rn-jit/tests/tr_loop.rs	h1_forwarding_runs_on_a_stitched_trace	2987	sidefwd_off
+det	crates/rn-jit/tests/tr_loop.rs	h1_forwarding_runs_on_a_stitched_trace	3007	sidefwd_off
 site	crates/rn-jit/src/tr/opt_loop.rs	copy_one	2806	end_exit_folded
-det	crates/rn-jit/tests/tr_loop.rs	h1_forwarding_runs_on_a_stitched_trace	2987	end_exit_folded
+det	crates/rn-jit/tests/tr_loop.rs	h1_forwarding_runs_on_a_stitched_trace	3007	end_exit_folded
 site	crates/rn-jit/src/tr/opt_loop.rs	copy_one	2622	g2_ccalls_no_hoist
 det	crates/rn-jit/tests/tr_record_calls.rs	g2_ccalls_guard_is_hoisted	3180	g2_ccalls_no_hoist
 site	crates/rn-jit/src/tr/asm.rs	assemble_dl_in	5665	rec_inner_first_stale
@@ -2801,10 +2801,10 @@ site	crates/rn-jit/src/tr/opt_mem.rs	alive	1237	rfwd_kill_skip
 site	crates/rn-jit/src/tr/opt_mem.rs	floor	1584	rfwd_kill_skip
 site	crates/rn-jit/src/tr/opt_mem.rs	alive_ref	2041	rfwd_kill_skip
 det	crates/rn-jit/tests/tr_core.rs	s113_rfwd_programs	19724	rfwd_kill_skip
-det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3035	rfwd_kill_skip
+det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3055	rfwd_kill_skip
 site	crates/rn-jit/src/tr/opt_mem.rs	appended_in	1695	rfwd_no_barrier
 det	crates/rn-jit/tests/tr_core.rs	s113_rfwd_programs	19724	rfwd_no_barrier
-det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3035	rfwd_no_barrier
+det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3055	rfwd_no_barrier
 site	crates/rn-jit/src/tr/opt_mem.rs	new	1060	midx_group_store_ignored
 site	crates/rn-jit/src/tr/opt_mem.rs	reset_for_reuse	1074	midx_group_store_ignored
 site	crates/rn-jit/src/tr/opt_mem.rs	probe	1261	midx_group_store_ignored
@@ -2813,7 +2813,7 @@ det	crates/rn-jit/tests/tr_core.rs	s113_rfwd_programs	19724	midx_group_store_ign
 site	crates/rn-jit/src/tr/record.rs	guard_with	6449	rfwd_elided_snap_late
 det	crates/rn-jit/tests/tr_core.rs	s113_rfwd_programs	19724	rfwd_elided_snap_late
 site	crates/rn-jit/src/tr/opt_mem.rs	escape_of	1617	rfwd_escape_never
-det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3035	rfwd_escape_never
+det	crates/rn-jit/tests/tr_loop.rs	rfwd_barriers_on_hand_made_recordings	3055	rfwd_escape_never
 site	crates/rn-jit/src/tr/opt_loop.rs	fwd_post	105	rfwd_consts_as_recorded
 det	crates/rn-jit/tests/tr_core.rs	identical_regeneration_is_not_installed	3093	rfwd_consts_as_recorded
 site	crates/rn-jit/src/tr/opt_loop.rs	copy_one	2951	loop3_snap_unset

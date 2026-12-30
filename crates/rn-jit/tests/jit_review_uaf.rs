@@ -37,6 +37,9 @@ fn run(src: &str) -> rn_jit::Stats {
     rn_jit::stats(&mut st)
 }
 
+/// (The loops go through a table: a pure integer loop would take the direct path of `tr/pure_loop.rs`, which compiles no
+/// prototype.)
+///
 /// `P` (a fresh `load`ed chunk with a hot loop) is entered from the interpreter by OSR, returns flat into the
 /// compiled caller `C`, which collects it while the stay that entered `P` is still running.
 #[test]
@@ -44,7 +47,7 @@ fn proto_collected_while_its_own_stay_is_running() {
     let s = run("local function C(n)
            local t = 0
            for i = 1, n do
-             local f = load('local s = 0 for i = 1, 300 do s = s + i end return s')
+             local f = load('local s, t = 0, {0} for i = 1, 300 do t[1] = i s = s + t[1] end return s')
              t = t + f()
              f = nil
              collectgarbage()
@@ -62,7 +65,7 @@ fn proto_collected_through_pcall_and_sort_callbacks() {
     let s = run("local function C(n)
            local t = 0
            for i = 1, n do
-             local f = load('local s = 0 for i = 1, 300 do s = s + i end return s')
+             local f = load('local s, t = 0, {0} for i = 1, 300 do t[1] = i s = s + t[1] end return s')
              local ok, v = pcall(f)
              t = t + v
              f = nil

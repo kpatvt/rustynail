@@ -2064,13 +2064,33 @@ fn aidx_makes_the_complemented_index_an_ir_value() {
     let on = peel_bl(&rec, 1, 0);
     let arefs: Vec<&Ins> = on.ir.ins.iter().filter(|i| i.op == TOp::Aref).collect();
     assert_eq!(arefs.len(), 4, "{}", dump(&on.ir));
-    for a in &arefs {
+    for (j, a) in arefs.iter().enumerate() {
         let n = a
             .third()
             .unwrap_or_else(|| panic!("an AREF without a complemented index\n{}", dump(&on.ir)));
         let ni = on.ir.at(n);
         // `~(k - 1) == -k + 0`
-        assert_eq!((ni.op, aref_disp(a.aux)), (TOp::Neg, 0), "{}", dump(&on.ir));
+        assert_eq!(aref_disp(a.aux), 0, "{}", dump(&on.ir));
+        if j < 2 {
+            assert_eq!(ni.op, TOp::Neg, "{}", dump(&on.ir));
+            continue;
+        }
+        // in the loop body `-k` is carried across iterations: it starts as `NEG` of the first `k` and steps down as `k` steps up
+        assert_eq!(ni.op, TOp::Phi, "{}", dump(&on.ir));
+        let index = on.ir.at(a.b);
+        let k = on.ir.at(index.a);
+        assert_eq!(k.op, TOp::Phi, "{}", dump(&on.ir));
+        let first = on.ir.at(ni.a);
+        assert_eq!((first.op, first.a), (TOp::Neg, k.a), "{}", dump(&on.ir));
+        let (kn, mn) = (on.ir.at(k.b), on.ir.at(ni.b));
+        assert_eq!((kn.op, kn.a), (TOp::Add, index.a), "{}", dump(&on.ir));
+        assert_eq!((mn.op, mn.a), (TOp::Add, n), "{}", dump(&on.ir));
+        assert_eq!(
+            on.ir.as_int(mn.b),
+            on.ir.as_int(kn.b).map(i64::wrapping_neg),
+            "{}",
+            dump(&on.ir)
+        );
     }
     // the two loads of one iteration share the value
     let body: Vec<&&Ins> = arefs.iter().skip(2).collect();
