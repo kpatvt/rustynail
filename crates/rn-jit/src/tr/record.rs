@@ -1709,6 +1709,8 @@ pub fn abort(st: &mut State, why: Abort, token: u64) {
 
 /// `libcall` bit 12: `table.concat(t)` recorded.
 const LC_CONCAT: u32 = 4096;
+/// `libcall` bit 13: `string.format` float / precision / sign items recorded.
+const LC_FMTEXT: u32 = 8192;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
@@ -1728,6 +1730,14 @@ fn concat_len(t: rn_core::table::TableRef, st: &rn_core::state::State) -> Option
         }
     }
     Some(total)
+}
+
+/// Does an argument of IR type `t` fit a `string.format` item of kind `k` (see `rn_std::lib_string::jit_fmt_shape`)?
+fn fmt_arg_ok(k: u8, t: Ty, ext: bool) -> bool {
+    matches!(
+        (k, t),
+        (0, Ty::Int) | (1 | 2, Ty::ShrStr | Ty::LngStr | Ty::Int) | (3, Ty::Int | Ty::Num)
+    ) || (ext && matches!((k, t), (1 | 2, Ty::Num)))
 }
 
 /// The IR type of a VM value (`None`: a tag the prototype recorder does not model).
@@ -16134,7 +16144,8 @@ impl Rec {
             return false;
         };
         let fb = fs.get().as_bytes();
-        let Some(kinds) = rn_std::lib_string::jit_fmt_shape(fb) else {
+        let ext = self.cfg.libcall_mask & LC_FMTEXT != 0;
+        let Some(kinds) = rn_std::lib_string::jit_fmt_shape(fb, ext) else {
             return false;
         };
         if kinds.len() != nargs - 1 {
@@ -16143,10 +16154,8 @@ impl Rec {
         let mut vals = Vec::with_capacity(3);
         for (j, &k) in kinds.iter().enumerate() {
             let v = vm.slot(a + 2 + j);
-            match (k, ty_of_value(&v)) {
-                (0, Some(Ty::Int))
-                | (1, Some(Ty::ShrStr | Ty::LngStr | Ty::Int))
-                | (2, Some(Ty::ShrStr | Ty::LngStr | Ty::Int)) => vals.push(v),
+            match ty_of_value(&v) {
+                Some(t) if fmt_arg_ok(k, t, ext) => vals.push(v),
                 _ => return false,
             }
         }
@@ -16181,16 +16190,11 @@ impl Rec {
         let mut ops = [nil; 5];
         let mut tys = [Ty::Nil; 5];
         let mut vals = Vec::with_capacity(5);
-        let kinds = rn_std::lib_string::jit_fmt_shape(fb).ok_or(AbortReason::Diverge)?;
+        let ext = self.cfg.libcall_mask & LC_FMTEXT != 0;
+        let kinds = rn_std::lib_string::jit_fmt_shape(fb, ext).ok_or(AbortReason::Diverge)?;
         for (j, &k) in kinds.iter().enumerate() {
             let (r, t) = self.rd(vm, a + 2 + j)?;
-            let ok = matches!(
-                (k, t),
-                (0, Ty::Int)
-                    | (1, Ty::ShrStr | Ty::LngStr | Ty::Int)
-                    | (2, Ty::ShrStr | Ty::LngStr | Ty::Int)
-            );
-            if !ok {
+            if !fmt_arg_ok(k, t, ext) {
                 return Err(self.nyi());
             }
             ops[j] = r;

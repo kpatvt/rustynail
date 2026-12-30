@@ -3572,6 +3572,11 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "lc_lib2_matrix")],
     },
     Row {
+        name: "tfmt_float_as_int",
+        owner: "BUNDLE-N",
+        dets: &[d("tr_core", "lc_lib2_matrix")],
+    },
+    Row {
         name: "cleanup_third_dead",
         owner: "P2",
         dets: &[d("tr_loop", "cleanup_renumbers_third_operands")],

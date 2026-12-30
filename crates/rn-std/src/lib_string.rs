@@ -1030,11 +1030,12 @@ pub fn jit_format_addr() -> usize {
 }
 
 /// BUNDLE-C (`tfmt`): the argument kinds of a constant `string.format` format the trace helper can run: only `%%` and the items
-/// `%[-0-9]*[dxXcs]` plus `%q` (at most five, at least one). `0` = an integer (`d x X c`), `1` = a string or an integer (`s`),
-/// `2` = a literal (`q`: string or integer; no flags/width allowed). `None` for any other format (the call stays a stitching C call).
+/// `%[-+ #.0-9]*[diouxXcsfFeEgGaA]` plus `%q` (at most five, at least one). `0` = an integer (`d i o u x X c`), `1` = a string or a
+/// number (`s`), `2` = a literal (`q`: string or number; no flags/width allowed), `3` = a number (`f F e E g G a A`). `None` for any
+/// other format (the call stays a stitching C call). Without `ext` only the items `d x X c s q` with `-` / `0` / width.
 /// The spec text itself is validated by running the reference engine ([`jit_format`] at record time and at every run).
 #[cfg(feature = "jit")]
-pub fn jit_fmt_shape(fmt: &[u8]) -> Option<Vec<u8>> {
+pub fn jit_fmt_shape(fmt: &[u8], ext: bool) -> Option<Vec<u8>> {
     if fmt.len() > 120 {
         return None;
     }
@@ -1051,13 +1052,18 @@ pub fn jit_fmt_shape(fmt: &[u8]) -> Option<Vec<u8>> {
             continue;
         }
         let mut j = i;
-        while j < fmt.len() && matches!(fmt[j], b'-' | b'0'..=b'9') {
+        while j < fmt.len()
+            && (matches!(fmt[j], b'-' | b'0'..=b'9')
+                || (ext && matches!(fmt[j], b'+' | b' ' | b'#' | b'.')))
+        {
             j += 1;
         }
         let k = match *fmt.get(j)? {
             b'd' | b'x' | b'X' | b'c' => 0,
+            b'i' | b'o' | b'u' if ext => 0,
             b's' => 1,
             b'q' if j == i => 2,
+            b'f' | b'F' | b'e' | b'E' | b'g' | b'G' | b'a' | b'A' if ext => 3,
             _ => return None,
         };
         if kinds.len() == 5 {
@@ -1147,8 +1153,11 @@ fn jit_format_impl(
                 .and_then(Value::as_int)
                 .ok_or(())
         }
-        fn check_number(&mut self, _arg: usize) -> Result<f64, ()> {
-            Err(())
+        fn check_number(&mut self, arg: usize) -> Result<f64, ()> {
+            let v = self.args.get(arg.wrapping_sub(2)).ok_or(())?;
+            v.as_float()
+                .or_else(|| v.as_int().map(|i| i as f64))
+                .ok_or(())
         }
         fn tolstring(&mut self, arg: usize) -> Result<Vec<u8>, ()> {
             let mut v = Vec::new();
@@ -1162,7 +1171,11 @@ fn jit_format_impl(
                     out.extend_from_slice(s.as_bytes());
                     return Ok(());
                 }
-            } else if let Some(n) = v.as_int().map(Number::Int) {
+            } else if let Some(n) = v
+                .as_int()
+                .map(Number::Int)
+                .or_else(|| v.as_float().map(Number::Float))
+            {
                 if self.st.metatable_of(v).is_none() {
                     number::with_tostring(n, |b| out.extend_from_slice(b));
                     return Ok(());

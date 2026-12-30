@@ -2429,6 +2429,10 @@ fn fmt_values(
             break;
         }
         vals[j] = match fl >> (4 + 2 * j) & 3 {
+            // MUTANT `tfmt_float_as_int`: a float argument is read as an integer
+            0 if fl >> (10 + j) & 1 != 0 && !mutants::active("tfmt_float_as_int") => {
+                Value::float(f64::from_bits(args[j]))
+            }
             0 => Value::int(args[j] as i64),
             c @ (1 | 2) => Value::string(strv(args[j], c == 2)?),
             _ => break,
@@ -18050,6 +18054,10 @@ impl<'a> Cx<'a> {
                     {
                         let c = match self.ir.ty_of(r) {
                             Ty::Int => 0,
+                            Ty::Num => {
+                                fl |= 1 << (10 + j);
+                                0
+                            }
                             Ty::ShrStr => 1,
                             Ty::LngStr => 2,
                             _ => 3,
