@@ -1724,6 +1724,8 @@ const LC_CHARN: u32 = 16384;
 const LC_GSUB: u32 = 32768;
 /// `libcall` bit 16: `string.match` with several captures recorded.
 const LC_MATCHN: u32 = 65536;
+/// `libcall` bit 17: `string.find` with captures recorded.
+const LC_FINDN: u32 = 131072;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
@@ -18005,6 +18007,19 @@ impl Rec {
             match m {
                 Ok(Some(Some(se))) => pfound = Some(se),
                 Ok(None) => {}
+                Ok(Some(None)) if self.cfg.libcall_mask & LC_FINDN != 0 && wanted > 0 => {
+                    let spans = self.find_spans(sb, pb, vinit)?;
+                    return self.lib_findn(
+                        vm,
+                        idx,
+                        a,
+                        nargs,
+                        wanted,
+                        (func_rel, top_rel),
+                        [s, p, init],
+                        &spans,
+                    );
+                }
                 _ => return Err(self.nyi()), // captures, a malformed pattern
             }
         }
@@ -18088,6 +18103,109 @@ impl Rec {
         self.def_abs(top_rel, c0);
         self.def_abs(top_rel + 1, c1);
         self.lib_tail(idx, func_rel, top_rel, &[start, end], false, wanted)
+    }
+
+    /// The words `FINDN` stashes for this call now, and each string's 1-based span: the whole match, then the captures
+    /// (`Nyi`: a malformed pattern, too many captures).
+    fn find_spans(&mut self, sb: &[u8], pb: &[u8], init: i64) -> R<Vec<(u64, Option<(i64, i64)>)>> {
+        let m = rn_std::pattern::find_with(sb, pb, init, true, false, |ms, s1, end| {
+            let caps = ms?.captures(None).ok()?;
+            if caps.is_empty() || caps.len() >= lib::MATCH_CAPS {
+                return None;
+            }
+            let span = |st: i64, en: i64| (((en as u64) << 32) | (st as u64 + 1), Some((st, en)));
+            let mut out = vec![span(s1 as i64 + 1, end as i64)];
+            for c in &caps {
+                out.push(match c {
+                    rn_std::pattern::Cap::Str(sl) => {
+                        let off = (sl.as_ptr() as usize).wrapping_sub(sb.as_ptr() as usize);
+                        if off > sb.len() {
+                            return None;
+                        }
+                        span(off as i64 + 1, (off + sl.len()) as i64)
+                    }
+                    rn_std::pattern::Cap::Pos(pos) => ((1u64 << 63) | (*pos as u64), None),
+                });
+            }
+            Some(out)
+        });
+        match m {
+            Ok(Some(Some(v))) => Ok(v),
+            _ => Err(self.nyi()),
+        }
+    }
+
+    /// `libcall` bit 17: `string.find` with captures that matched: `FINDN` guarded to the number and kinds of the captures seen,
+    /// then per result used a `MATCHCAP` and, for a string capture, a `SUB`; the start and the end come from the first word.
+    #[allow(clippy::too_many_arguments)]
+    fn lib_findn(
+        &mut self,
+        vm: &Vm<'_>,
+        idx: usize,
+        a: usize,
+        nargs: usize,
+        wanted: i32,
+        (func_rel, top_rel): (usize, usize),
+        [s, p, init]: [Ref; 3],
+        spans: &[(u64, Option<(i64, i64)>)],
+    ) -> R<usize> {
+        let positions = spans
+            .iter()
+            .enumerate()
+            .fold(0u32, |m, (i, c)| m | u32::from(c.1.is_none()) << i);
+        let code = lib::matchn_code(spans.len(), positions);
+        self.pend_lit.push(code);
+        let r = self.lib_op(lib::FINDN, Ty::Int, s, p, Some(init), FINDP_LIT)?;
+        let kcode = self.kint(code as i64);
+        if !mutants::active("findn_outcome_skip") {
+            self.guard(TOp::Eq, Ty::I64, r, kcode, 0)?;
+        }
+        // the results used: start, end, then the captures
+        let used = (spans.len() + 1).min(wanted as usize);
+        let caps = used.saturating_sub(2);
+        // every capture is taken from the stash before the first string is made
+        let mut words = Vec::with_capacity(caps + 1);
+        for (i, c) in spans.iter().enumerate().take(caps + 1) {
+            self.pend_lit.push(c.0);
+            let ki = self.kint(i as i64);
+            words.push(self.lib_op(lib::MATCHCAP, Ty::Int, r, ki, None, FINDP_LIT)?);
+        }
+        let hint = self.lib_hint(vm, a, nargs, wanted);
+        let mut res = Vec::with_capacity(used);
+        let mask = self.kint(0xFFFF_FFFF);
+        let one = self.kint(1);
+        let lo = self.ins(TOp::Band, Ty::Int, words[0], mask)?;
+        res.push(self.ins(TOp::Sub, Ty::Int, lo, one)?);
+        if used > 1 {
+            let sh = self.kint(32);
+            res.push(self.ins(TOp::Shr, Ty::Int, words[0], sh)?);
+        }
+        for (i, (c, w)) in spans.iter().zip(words).enumerate().skip(1) {
+            res.push(match c.1 {
+                None => {
+                    let mask = self.kint(0x7FFF_FFFF);
+                    self.ins(TOp::Band, Ty::Int, w, mask)?
+                }
+                Some((st, en)) => self.capture_sub(s, w, (st, en), hint + i + 1)?,
+            });
+        }
+        self.lib_tail(idx, func_rel, top_rel, &res, false, wanted)
+    }
+
+    /// The string of the capture word `w` (a `MATCHCAP` result) with the 1-based span `(st, en)` now.
+    fn capture_sub(&mut self, s: Ref, w: Ref, (st, en): (i64, i64), hint: usize) -> R<Ref> {
+        let mask = self.kint(0xFFFF_FFFF);
+        let lo = self.ins(TOp::Band, Ty::Int, w, mask)?;
+        let one = self.kint(1);
+        let start = self.ins(TOp::Sub, Ty::Int, lo, one)?;
+        let sh = self.kint(32);
+        let end = self.ins(TOp::Shr, Ty::Int, w, sh)?;
+        let rty = if (en - st + 1).max(0) as usize > rn_core::string::MAX_SHORT_LEN {
+            Ty::LngStr
+        } else {
+            Ty::ShrStr
+        };
+        self.lib_op(lib::SUB, rty, s, start, Some(end), hint)
     }
 
     /// T8 (`libcall` bit 11): `string.match(s, p [, init])` of two strings and an integer (or nil / absent) `init`, with a pattern that has no capture or exactly one
@@ -18324,20 +18442,7 @@ impl Rec {
                     let mask = self.kint(0x7FFF_FFFF);
                     self.ins(TOp::Band, Ty::Int, w, mask)?
                 }
-                Some((st, en)) => {
-                    let mask = self.kint(0xFFFF_FFFF);
-                    let lo = self.ins(TOp::Band, Ty::Int, w, mask)?;
-                    let one = self.kint(1);
-                    let start = self.ins(TOp::Sub, Ty::Int, lo, one)?;
-                    let sh = self.kint(32);
-                    let end = self.ins(TOp::Shr, Ty::Int, w, sh)?;
-                    let rty = if (en - st + 1).max(0) as usize > rn_core::string::MAX_SHORT_LEN {
-                        Ty::LngStr
-                    } else {
-                        Ty::ShrStr
-                    };
-                    self.lib_op(lib::SUB, rty, s, start, Some(end), hint + i)?
-                }
+                Some((st, en)) => self.capture_sub(s, w, (st, en), hint + i)?,
             });
         }
         self.lib_tail(idx, func_rel, top_rel, &res, false, wanted)

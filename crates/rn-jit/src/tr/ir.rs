@@ -725,6 +725,9 @@ pub mod lib {
     pub const MATCHCAP: u32 = 41;
     /// Most captures [`MATCHN`] takes.
     pub const MATCH_CAPS: usize = 16;
+    /// `string.find(s, p, init)` whose pattern has one to [`MATCH_CAPS`] - 1 captures: as [`MATCHN`], with the span of the whole
+    /// match as capture 0 and the pattern's captures behind it.
+    pub const FINDN: u32 = 42;
     /// The result of [`MATCHN`] for `n` captures, bit `i` of `positions` set when capture `i` is a position.
     pub fn matchn_code(n: usize, positions: u32) -> u64 {
         2 + n as u64 + 64 * u64::from(positions)

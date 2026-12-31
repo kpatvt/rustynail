@@ -2456,8 +2456,8 @@ thread_local! {
     static MATCH_STASH: std::cell::Cell<[u64; lib::MATCH_CAPS]> = const { std::cell::Cell::new([0; lib::MATCH_CAPS]) };
 }
 
-/// `LIB MATCHN` (see [`lib::MATCHN`]).
-fn matchn_core(fl: u32, args: [u64; 3]) -> u64 {
+/// `LIB MATCHN` (see [`lib::MATCHN`]) and, with `find`, `LIB FINDN` (see [`lib::FINDN`]).
+fn matchn_core(find: bool, fl: u32, args: [u64; 3]) -> u64 {
     use rn_core::value::{ctb, Value, LUA_VLNGSTR, LUA_VSHRSTR};
     let strv = |p: u64, long: bool| -> Option<rn_core::string::StrRef> {
         let tag = if long {
@@ -2477,15 +2477,20 @@ fn matchn_core(fl: u32, args: [u64; 3]) -> u64 {
         return 0;
     }
     let mut spans = [0u64; lib::MATCH_CAPS];
-    let r = rn_std::pattern::find_with(x, y, args[2] as i64, false, false, |ms, s1, end| {
+    let r = rn_std::pattern::find_with(x, y, args[2] as i64, find, false, |ms, s1, end| {
         let ms = ms?;
-        let nc = ms.ncaptures(true);
+        // (`find`: the whole match is word 0, the pattern's captures follow)
+        let first = usize::from(find);
+        let nc = first + ms.ncaptures(!find);
         if !(2..=lib::MATCH_CAPS).contains(&nc) {
             return None;
         }
         let mut positions = 0u32;
-        for (i, span) in spans.iter_mut().enumerate().take(nc) {
-            *span = match ms.get_onecapture(i, s1, end).ok()? {
+        if find {
+            spans[0] = (end as u64) << 32 | (s1 as u64 + 2);
+        }
+        for (i, span) in spans.iter_mut().enumerate().take(nc).skip(first) {
+            *span = match ms.get_onecapture(i - first, s1, end).ok()? {
                 rn_std::pattern::Cap::Str(sl) => {
                     let off = (sl.as_ptr() as usize).wrapping_sub(x.as_ptr() as usize);
                     if off > x.len() {
@@ -3848,7 +3853,8 @@ pub unsafe fn lib_core(st: &mut rn_core::state::State, x: u32, args: [u64; 3]) -
         lib::CONCAT => unsafe { tconcat_core(st, fl, args) },
         // SAFETY: caller contract: live strings (the trace's type guards)
         lib::GSUB => unsafe { gsub_core(st, fl, args) },
-        lib::MATCHN => matchn_core(fl, args),
+        lib::MATCHN => matchn_core(false, fl, args),
+        lib::FINDN => matchn_core(true, fl, args),
         lib::MATCHCAP => matchcap_core(args),
         lib::GMATCH => unsafe { gmatch_core(st, fl, args) },
         lib::GMATCH_NEW => unsafe { gmatch_new_core(st, fl, args) },
@@ -18156,6 +18162,7 @@ impl<'a> Cx<'a> {
                         | lib::FINDM
                         | lib::GSUB
                         | lib::MATCHN
+                        | lib::FINDN
                         | lib::GMATCH_NEW
                         | lib::CONCAT
                 ) && self.ir.ty_of(ins.b) == Ty::LngStr
@@ -18244,6 +18251,7 @@ impl<'a> Cx<'a> {
                     | lib::CHAR3
                     | lib::GSUB
                     | lib::MATCHN
+                    | lib::FINDN
                     | lib::REPS => 3,
                     // (section 127B.2: the prototype and one operand per captured value)
                     lib::CLUPV => 3,

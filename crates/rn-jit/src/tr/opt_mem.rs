@@ -597,6 +597,7 @@ pub fn header_safe_ins(i: &Ins, level: u32) -> bool {
             | lib::FINDP
             | lib::FINDM
             | lib::MATCHN
+            | lib::FINDN
             | lib::MATCHCAP
             | lib::FMTX
             | lib::IOWRITE

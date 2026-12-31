@@ -1630,7 +1630,7 @@ fn p2_xregs_process_default() {
     }
 }
 
-/// BUNDLE-H: the process default of `libcall` (`LIBCALL_PROCESS`); the struct default is the same, an explicit value wins and is clamped to the highest bit (131071 after the `string.match` bit 16).
+/// BUNDLE-H: the process default of `libcall` (`LIBCALL_PROCESS`); the struct default is the same, an explicit value wins and is clamped to the highest bit (262143 after the `string.find` bit 17).
 #[test]
 fn bh_libcall_process_default() {
     use rn_jit::tr::cache::{TrConfig, TrMode, LIBCALL_PROCESS};
@@ -1646,7 +1646,7 @@ fn bh_libcall_process_default() {
         (Some("libcall=0"), 0),
         (Some("maxside=9,libcall=1"), 1),
         (Some("libcall=7"), 7),
-        (Some("libcall=999999"), 131071),
+        (Some("libcall=999999"), 262143),
     ] {
         let mut c = TrConfig::parse(None, None, None, env, None);
         c.apply_process_limits(env);

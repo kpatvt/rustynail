@@ -14215,6 +14215,38 @@ print(table.concat(out, "\n"))
 "####,
     },
     Prog {
+        name: "lc_find",
+        small: true,
+        src: r####"
+-- `string.find` with captures: strings and positions, fewer and more results than there are, no match, `init` of every sign,
+-- anchors, long captures, patterns that change under the recording, and errors.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local find = string.find
+local lines = { "k=v", "alpha = 12", "none", "  x=y  ", "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ=a long right hand side of more than forty bytes", "=", "", "a\0b=\0" }
+local function f1(n) local acc, t = 0, {} for i = 1, n do local s = lines[i % #lines + 1]
+  local a, b, k, v = s:find("(%w+)%s*=%s*(.*)") local c = s:find("(%w)(%w)") local d, e = find(s, "()(%w*)()") local f, g, h, j, l = find(s, "^(%s*)(.-)%s*$", 2)
+  find(s, "(%w)(=)") local m, o, p = s:find("(%w+)", -3) local q, r, u, v2, w = s:find("(x)=(y)", i % 9 - 4)
+  local x = table.concat({ tostring(a), tostring(b), tostring(k), tostring(v), tostring(c), tostring(d), tostring(e), tostring(f), tostring(g), tostring(h), tostring(j), tostring(l), tostring(m), tostring(o), tostring(p), tostring(q), tostring(r), tostring(u), tostring(v2), tostring(w) }, "|")
+  acc = acc + #x if i % 31 < 9 then t[#t + 1] = x end end return acc, table.concat(t, "\n") end
+P(f1(600))
+-- the pattern read from a table (no branch): positions become strings, the number of captures changes, the match fails, no captures
+local function f2(n) local ps = {} for i = 1, n do ps[i] = "(%d)(%d)" end for i = 250, n do ps[i] = ({ "()(%d)", "(%d)()", "(%d)(%d)(%d)", "(x)(y)", "%d%d", "(%d+)", "45" })[i % 7 + 1] end
+  local t = {} for i = 1, n do local a, b, c, d, e = find("ab 4567", ps[i]) if i % 7 == 0 or i > 250 then t[#t + 1] = tostring(a) .. tostring(b) .. tostring(c) .. math.type(tonumber(c) or 0.5) .. tostring(d) .. tostring(e) end end return table.concat(t, ";") end
+P(f2(400))
+local function tail(s) return s:find("(%a+) (%a+)") end
+local function f3(n) local acc = 0 for i = 1, n do local a, b, c, d = tail("hello world") local e, f = tail("x") acc = acc + a + b + #c + #d + (e and 1 or 0) end return acc end
+P(f3(300))
+local function f4(n) local acc = 0 for i = 1, n do local a, b, c = find("2024-03-05 12:34:56 a b c d e f g", "(%d+)-(%d+)-(%d+) (%d+):(%d+):(%d+) (%a) (%a) (%a) (%a) (%a) (%a) (%a)", i > 200 and 100 or 1) acc = acc + (a or 0) + (b or 0) + (c or 0) end return acc end
+P(f4(300))
+for _, bad in ipairs { "(%d)(", "(%d)(%2)", "(.)(.)%" } do
+  local ps = {} for i = 1, 300 do ps[i] = i > 200 and bad or "(%d)(%d)" end
+  P(pcall(function() local acc = 0 for i = 1, 300 do local a, b, c = find("12", ps[i]) acc = acc + a + c end return acc end))
+end
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_tcs",
         small: true,
         src: r####"
