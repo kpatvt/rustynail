@@ -153,9 +153,9 @@ site	crates/rn-jit/src/tr/record.rs	step_quiet	4235	rec_no_validate
 site	crates/rn-jit/src/tr/ra.rs	run	2385	phi_before_guard
 det	crates/rn-jit/tests/tr_ra.rs	loop_slice	1139	phi_before_guard
 det	crates/rn-jit/tests/tr_ra.rs	allocation_matches_interpreter	1463	phi_before_guard
-site	crates/rn-jit/src/rt.rs	recompile_with	2350	vbytes_no_credit
+site	crates/rn-jit/src/rt.rs	recompile_with	2362	vbytes_no_credit
 det	crates/rn-jit/tests/t15_runtime.rs	a_failed_recompile_refunds_its_version_bytes	648	vbytes_no_credit
-site	crates/rn-jit/src/rt.rs	recompile_with	2340	vbytes_no_limit_guard
+site	crates/rn-jit/src/rt.rs	recompile_with	2352	vbytes_no_limit_guard
 det	crates/rn-jit/tests/t15_runtime.rs	memory_limit_refuses_a_promotion_and_the_nest_retries_later	534	vbytes_no_limit_guard
 site	crates/rn-jit/src/tr/record.rs	array_guards_raw	8083	atouch_skip
 site	crates/rn-jit/src/tr/record.rs	setlist	9790	atouch_skip
@@ -1537,14 +1537,14 @@ site	crates/rn-jit/src/tr/mod.rs	pipeline_inner	2958	xregs_rec_r14
 site	crates/rn-jit/src/tr/mod.rs	pipeline_inner	3996	xregs_rec_r14
 site	crates/rn-jit/src/tr/ra.rs	allocate_hinted	1775	xregs_rec_r14
 det	crates/rn-jit/tests/tr_core.rs	p2_xregs_programs	4700	xregs_rec_r14
-site	crates/rn-jit/src/rt.rs	rearm_loop	2872	rearm_never
-site	crates/rn-jit/src/rt.rs	rearm_after_exit	2946	rearm_never
+site	crates/rn-jit/src/rt.rs	rearm_loop	2884	rearm_never
+site	crates/rn-jit/src/rt.rs	rearm_after_exit	2958	rearm_never
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11601	rearm_never
-site	crates/rn-jit/src/rt.rs	hot_loop	3051	rearm_warm_credit
+site	crates/rn-jit/src/rt.rs	hot_loop	3063	rearm_warm_credit
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11601	rearm_warm_credit
-site	crates/rn-jit/src/rt.rs	rearm_loop	2890	rearm_any_head
+site	crates/rn-jit/src/rt.rs	rearm_loop	2902	rearm_any_head
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11601	rearm_any_head
-site	crates/rn-jit/src/rt.rs	hot_loop	3048	rearm_tick_reset
+site	crates/rn-jit/src/rt.rs	hot_loop	3060	rearm_tick_reset
 det	crates/rn-jit/tests/tr_core.rs	r1_rearm_programs	11601	rearm_tick_reset
 site	crates/rn-jit/src/tr/cache.rs	default	2440	rearm_default_ignored
 det	crates/rn-jit/tests/tr_policy.rs	r1_rearm_process_default	1831	rearm_default_ignored
@@ -1851,7 +1851,7 @@ site	crates/rn-jit/src/tr/cache.rs	emit_dispatch	14612	centry_not_promoted
 det	crates/rn-jit/tests/tr_core.rs	centry_small_comparator_is_a_root	16261	centry_not_promoted
 site	crates/rn-jit/src/tr/cache.rs	note_black	6552	centry_black_keeps_entering
 det	crates/rn-jit/tests/tr_core.rs	centry_blacklisted_comparator_leaves_c_entry	16316	centry_black_keeps_entering
-site	crates/rn-jit/src/rt.rs	hot_call	2666	centry_wait_ignored
+site	crates/rn-jit/src/rt.rs	hot_call	2678	centry_wait_ignored
 det	crates/rn-jit/tests/tr_core.rs	centry_registration_waits_for_hot_calls	16355	centry_wait_ignored
 site	crates/rn-jit/src/tr/exit.rs	lazy_leave	6328	lazy_fill_skip
 det	crates/rn-jit/tests/tr_core.rs	bk_lazy_programs	9118	lazy_fill_skip
@@ -2479,7 +2479,7 @@ det	crates/rn-jit/tests/tr_record.rs	count_model_is_exact	1596	fixsum_shift
 site	crates/rn-jit/src/tr/snap.rs	prune_snaps_ex	637	pruneq_copy_all
 site	crates/rn-jit/src/tr/snap.rs	prune_snaps_ex	687	pruneq_copy_all
 det	crates/rn-jit/tests/tr_ir.rs	prune_snaps_drops_only_dead_numbers	937	pruneq_copy_all
-site	crates/rn-jit/src/rt.rs	t1exit_bits	1419	t1exit_pc_off
+site	crates/rn-jit/src/rt.rs	t1exit_bits	1431	t1exit_pc_off
 det	crates/rn-jit/tests/tr_core.rs	s76_t1exit_programs	14635	t1exit_pc_off
 site	crates/rn-jit/src/tr/opt_mem.rs	appended_in	1698	hdrcse_no_barrier
 site	crates/rn-jit/src/tr/record.rs	fload_aux	7984	hdrcse_no_barrier
@@ -2539,7 +2539,7 @@ site	crates/rn-jit/src/tr/cache.rs	adapt_decide	8440	headadapt_slowest
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_decide	14848	headadapt_slowest
 site	crates/rn-jit/src/tr/cache.rs	adapt_affordable	8451	headadapt_cost_ignored
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_decide	14848	headadapt_cost_ignored
-site	crates/rn-jit/src/rt.rs	mutants_off_reenter	3280	headadapt_no_reenter
+site	crates/rn-jit/src/rt.rs	mutants_off_reenter	3292	headadapt_no_reenter
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_cut_programs	14800	headadapt_no_reenter
 site	crates/rn-jit/src/tr/cache.rs	adapt_sample	8490	headadapt_warm_ignored
 det	crates/rn-jit/tests/tr_core.rs	s107_headadapt_cut_programs	14800	headadapt_warm_ignored
@@ -2643,7 +2643,7 @@ site	crates/rn-jit/src/tr/asm.rs	class_a	17950	purebx_off_by_one
 det	crates/rn-jit/tests/tr_core.rs	s110_strto_matrix	15103	purebx_off_by_one
 site	crates/rn-jit/src/tr/asm.rs	cloop_plan	14343	cloopsp_never
 det	crates/rn-jit/tests/tr_core.rs	s110_cloopsp_programs	5700	cloopsp_never
-site	crates/rn-jit/src/rt.rs	debt_loop	2772	loopdebt_ignored
+site	crates/rn-jit/src/rt.rs	debt_loop	2784	loopdebt_ignored
 det	crates/rn-jit/tests/tr_core.rs	s105_dynloop_programs	6336	loopdebt_ignored
 site	crates/rn-jit/src/tr/record.rs	forprep	15612	dynpol_nested_ignored
 det	crates/rn-jit/tests/tr_core.rs	s105_dynloop_programs	6336	dynpol_nested_ignored
@@ -2960,7 +2960,7 @@ site	crates/rn-jit/src/templates_table.rs	str_lookup_ic	631	t1ic_tag_skip
 det	crates/rn-jit/tests/tr_core.rs	s121d_ic_programs	6516	t1ic_tag_skip
 site	crates/rn-jit/src/templates_table.rs	str_lookup_ic	641	t1ic_key_skip
 det	crates/rn-jit/tests/tr_core.rs	s121d_ic_programs	6516	t1ic_key_skip
-site	crates/rn-jit/src/rt.rs	co_enter	3615	coyx_as_error
+site	crates/rn-jit/src/rt.rs	co_enter	3627	coyx_as_error
 det	crates/rn-jit/tests/tr_core.rs	s118_coent_programs	6432	coyx_as_error
 site	crates/rn-jit/src/tr/asm.rs	co_stub	21832	coswitch_ident_skip
 site	crates/rn-jit/src/tr/asm.rs	co_stub	21908	coswitch_ident_skip

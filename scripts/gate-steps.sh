@@ -33,6 +33,15 @@ gate_jit_suite() {
     "$GATE_ROOT/scripts/gate-runbins.sh" "$GATE_DIR/$n.list" "${GATE_BIN_PAR:-$par}" "$GATE_DIR/$n.bins" "${GATE_THREADS:-4}" "${skips[@]}"
 }
 
+# gate_count_identity <5.5|5.4>: `fetches + insns` equals the interpreter's count in the programs that run code outside tier 1 and the
+# trace ops (tr_core::native_paths_keep_the_count_identity): 0.6 s to run, plus a build of rn-jit and tr_core with `t15_oracle`.
+gate_count_identity() {
+  local v=$1
+  gate_test_env "$v"
+  GATE_VERSION=$v gate_step "count-identity-$v" 1800 - "${GATE_CPUS:--}" env "${GATE_TENV[@]}" cargo test -p rn-jit "${GATE_REL[@]}" \
+    --features trace,tr_mutants,t15_oracle --test tr_core -- --exact native_paths_keep_the_count_identity
+}
+
 # gate_core_tests <5.5|5.4>: the rn-core unit and integration tests, twice: the default features (the interpreter-only build) and
 # `--features jit_trace` (the hooked interpreter that rnlua ships, plus the tests gated on `jit`). Same target directory and
 # profile as the rn-jit suite of that version (GATE_PROFILE), so nothing is built twice. About 6 s warm per version.

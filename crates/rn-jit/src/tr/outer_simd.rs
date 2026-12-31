@@ -43,6 +43,10 @@ pub struct OuterSimdPlan {
     pub bits_slot: u16,
     pub nbits_slot: u16,
     pub flush_n: i32,
+    /// Instructions the interpreter fetches per pixel outside the inner loop (the outer body before it, and the bit packing).
+    pub pixel_cost: i32,
+    /// Instructions per inner iteration that does not escape (the body and its `FORLOOP`); an escaping one costs one more.
+    pub iter_cost: i32,
 }
 
 #[cfg(rustynail_lua54)]
@@ -74,6 +78,18 @@ fn next_real(code: &[u32], mut pc: usize, end: usize) -> Option<(usize, Instruct
     }
     None
 }
+
+/// The instructions of the straight-line range `[from, to)` the interpreter fetches.
+fn fetched(code: &[u32], from: usize, to: usize) -> i32 {
+    code[from..to]
+        .iter()
+        .filter(|&&i| !Instruction(i).opcode().is_some_and(is_mmbin))
+        .count() as i32
+}
+
+/// The bias of the inner iteration counter: `7 * inner_trips` (at most 14000) stays below it.
+const BIAS_BITS: u8 = 20;
+const BIAS: i32 = 1 << BIAS_BITS;
 
 fn k_as_f64(proto: &Proto, idx: usize) -> Option<f64> {
     let v = proto.k().get(idx)?;
@@ -437,6 +453,11 @@ pub fn analyze(proto: &Proto, inner_head_pc: u32) -> Option<OuterSimdPlan> {
         bits_slot,
         nbits_slot,
         flush_n,
+        // (the `JMP` of a comparison is not fetched, `MMBIN*` is skipped)
+        pixel_cost: fetched(code, outer_head, inner_prep_pc + 1)
+            + fetched(code, inner_forloop + 1, eq_jmp_pc)
+            + 1,
+        iter_cost: fetched(code, inner_head, jmp_pc) + 1,
     })
 }
 
@@ -635,8 +656,9 @@ pub fn emit(
         });
     }
 
-    // Budget guard: need at least `7 * (K * 10 + 16)` budget so we never go negative.
-    let batch_budget = 7 * (plan.inner_trips * 10 + 16);
+    // Budget guard: the batch costs at most this (no pixel escapes, or all in the last iteration) and exactly this minus what the
+    // escaped lanes did not run, so the budget never goes negative.
+    let batch_budget = 7 * (plan.pixel_cost + plan.inner_trips * plan.iter_cost + 1);
     let breg = if let Some(r) = budget_reg {
         r
     } else {
@@ -812,13 +834,22 @@ pub fn emit(
     // V2 = alive_a (0xF), V3 = alive_b (0x7), V4 = iter count (`K`).
     out.push(Op::Mov(2, 0xF));
     out.push(Op::Mov(3, 0x7));
-    out.push(Op::Mov(4, plan.inner_trips as u64));
+    out.push(Op::Mov(4, (plan.inner_trips + BIAS) as u64));
 
     let cmp_imm = if plan.strict_gt {
         2u8 /* _CMP_LE_OQ */
     } else {
         1u8 /* _CMP_LT_OS */
     };
+
+    // The count: an escaped lane did not run the `V4 - BIAS - 1` iterations left. V0 sums `V4` over the escaped lanes (the bias makes
+    // its upper bits their number), V6 / V1 = the lane masks last seen. A change is rare (at most seven per batch) and handled out of
+    // line, so the loop only compares.
+    let (changed_a, changed_b) = (alloc_label(), alloc_label());
+    let (back_a, back_b) = (alloc_label(), alloc_label());
+    out.push(Op::Mov(0, 0));
+    out.push(Op::Mov(6, 0xF));
+    out.push(Op::Mov(1, 0x7));
 
     // ---- 4. 2×4 interleaved AVX2 inner loop (100% IEEE-754 exact!) ----
     out.push(Op::Pad(16));
@@ -945,26 +976,120 @@ pub fn emit(
     });
     out.push(Op::VMovMskPd { dst: 7, src: 12 });
     out.push(Op::And(3, Src::V(7)));
-    // Early break when all 7 lanes have escaped: `(alive_a | alive_b) == 0`
-    out.push(Op::MovR(7, 2));
-    out.push(Op::Or(7, Src::V(3)));
+    // A lane escaped: account for it (and break early when all 7 have).
     out.push(Op::Br {
-        cc: Cc::Eq,
-        a: 7,
-        b: Src::Imm(0),
-        to: vdone,
+        cc: Cc::Ne,
+        a: 2,
+        b: Src::V(6),
+        to: changed_a,
     });
+    out.push(Op::Bind(back_a));
+    out.push(Op::Br {
+        cc: Cc::Ne,
+        a: 3,
+        b: Src::V(1),
+        to: changed_b,
+    });
+    out.push(Op::Bind(back_b));
     // Decrement iteration count and loop if > 0.
     out.push(Op::Sub(4, Src::Imm(1)));
     out.push(Op::Br {
         cc: Cc::Ne,
         a: 4,
-        b: Src::Imm(0),
+        b: Src::Imm(BIAS),
         to: vloop,
     });
 
+    out.push(Op::Jmp(vdone));
+
+    // Out of line: the lanes `saved ^ alive` escaped in this iteration.
+    for (changed, back, saved, alive) in
+        [(changed_a, back_a, 6u8, 2u8), (changed_b, back_b, 1u8, 3u8)]
+    {
+        out.push(Op::Bind(changed));
+        out.push(Op::Xor(saved, Src::V(alive)));
+        let lanes = alloc_label();
+        out.push(Op::Bind(lanes));
+        out.push(Op::Add(0, Src::V(4)));
+        // (clear the lowest set bit)
+        out.push(Op::Lea(
+            7,
+            M {
+                base: Base::Reg(saved),
+                off: -1,
+            },
+        ));
+        out.push(Op::And(saved, Src::V(7)));
+        out.push(Op::Br {
+            cc: Cc::Ne,
+            a: saved,
+            b: Src::Imm(0),
+            to: lanes,
+        });
+        out.push(Op::MovR(saved, alive));
+        // All seven escaped: leave, unless the second group's lanes of this iteration are still to be counted.
+        out.push(Op::Br {
+            cc: Cc::Ne,
+            a: alive,
+            b: Src::Imm(0),
+            to: back,
+        });
+        if alive == 2 {
+            out.push(Op::Br {
+                cc: Cc::Ne,
+                a: 3,
+                b: Src::V(1),
+                to: back,
+            });
+            out.push(Op::Br {
+                cc: Cc::Ne,
+                a: 3,
+                b: Src::Imm(0),
+                to: back,
+            });
+        } else {
+            out.push(Op::Br {
+                cc: Cc::Ne,
+                a: 2,
+                b: Src::Imm(0),
+                to: back,
+            });
+        }
+        out.push(Op::Jmp(vdone));
+    }
+
     out.push(Op::Bind(vdone));
     out.push(Op::VZeroUpper);
+    // Charge the batch, then give back what the `E` escaped lanes did not run: `iter_cost * sum(V4 - BIAS) - (iter_cost + 1) * E`.
+    out.push(Op::Sub(breg, Src::Imm(batch_budget)));
+    out.push(Op::MovR(7, 0));
+    out.push(Op::ShrI(7, BIAS_BITS));
+    out.push(Op::Mul(7, Src::Imm(plan.iter_cost + 1)));
+    out.push(Op::Sub(breg, Src::V(7)));
+    out.push(Op::And(0, Src::Imm(BIAS - 1)));
+    out.push(Op::Mul(0, Src::Imm(plan.iter_cost)));
+    out.push(Op::Add(breg, Src::V(0)));
+    out.push(Op::Add(breg, Src::Imm(7)));
+    if budget_reg.is_none() {
+        out.push(Op::St {
+            w: W::B4,
+            m: M {
+                base: Base::Cnt,
+                off: 0,
+            },
+            src: Src::V(breg),
+        });
+    }
+    out.push(Op::Ld {
+        dst: 0,
+        w: W::B8,
+        m: fm(outer_idx, 8),
+    });
+    out.push(Op::Ld {
+        dst: 1,
+        w: W::B8,
+        m: fm(outer_cnt, 8),
+    });
 
     // ---- 5. Commit 7 pixels to Lua frame slots and fall through to pixel x0 + 7 ----
     // packed7 = (alive_a << 3) | alive_b
@@ -1009,18 +1134,6 @@ pub fn emit(
         src: Src::V(0),
     });
 
-    // Charge budget conservatively (we already verified `breg >= batch_budget`).
-    out.push(Op::Sub(breg, Src::Imm(batch_budget)));
-    if budget_reg.is_none() {
-        out.push(Op::St {
-            w: W::B4,
-            m: M {
-                base: Base::Cnt,
-                off: 0,
-            },
-            src: Src::V(breg),
-        });
-    }
     if let Some(m) = iter_slot_m {
         out.push(Op::Ld {
             dst: 7,

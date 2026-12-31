@@ -1108,6 +1108,18 @@ pub fn available() -> bool {
 }
 
 impl JitData {
+    /// The count budget of the next stay.
+    #[cfg(feature = "trace")]
+    pub(crate) fn budget(&self) -> i32 {
+        self.budget
+    }
+
+    /// Is [`Self::budget`] the loop-head experiment's?
+    #[cfg(feature = "trace")]
+    pub(crate) fn adapt_owned(&self) -> bool {
+        self.adapt_owned
+    }
+
     /// Section 107 (`headadapt`): stays of compiled code are short while a loop's variants are judged (`ADAPT_STAY` units to begin with; the experiment
     /// adjusts it to a fixed time), the process value otherwise.
     #[cfg(feature = "trace")]

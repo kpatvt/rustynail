@@ -233,7 +233,7 @@ fn find(name: &str) -> &'static Prog {
         .chain(S64_PROGS)
         .chain(S76_PROGS)
         .chain(S87_PROGS)
-        .chain(S92_PROGS)
+        .chain(S92_PROGS.iter().chain(CNT_PROGS))
         .find(|p| p.name == name)
         .unwrap_or_else(|| panic!("no program {name}"))
 }
@@ -1479,7 +1479,7 @@ fn selected(small_only: bool) -> Vec<&'static Prog> {
         .chain(SINK_PROGS)
         .chain(NR_PROGS)
         .chain(A1_PROGS)
-        .chain(R1_PROGS)
+        .chain(R1_PROGS.iter().chain(CNT_PROGS))
         .filter(|p| !small_only || p.small)
         .filter(|p| only.as_ref().is_none_or(|o| p.name.contains(o.as_str())))
         .collect()
@@ -21132,5 +21132,121 @@ fn z197_peel_retry_programs() {
     assert!(
         retried_ok >= 9,
         "the retried peels (with a shared pre-roll) no longer end well: {retried_ok}"
+    );
+}
+
+/// Code that runs natively outside tier 1 and the recorded trace ops, and must charge the exact count: the pure `for` loop (`tr/pure_loop.rs`),
+/// native self-recursion (`tr/pure_rec.rs`) and the AVX2 escape-time batch (`tr/outer_simd.rs`, the only program of that shape).
+const CNT_PROGS: &[Prog] = &[
+    Prog {
+        name: "cnt_pure_loop",
+        small: false,
+        src: r#"
+local s = 0
+for i = 1, 50000 do s = s + (i * 3) % 7 end
+print(s)
+local x = 1
+for i = 1, 3000, 3 do x = (x ~ (i << 2)) + i // 5 end
+print(x)
+"#,
+    },
+    Prog {
+        name: "cnt_pure_rec",
+        small: false,
+        src: r#"
+local function fib(n) if n < 2 then return n end return fib(n - 1) + fib(n - 2) end
+for i = 1, 6 do print(fib(17)) end
+local function ack(m, n)
+  if m == 0 then return n + 1 end
+  if n == 0 then return ack(m - 1, 1) end
+  return ack(m - 1, ack(m, n - 1))
+end
+for i = 1, 40 do ack(2, 9) end
+print(ack(2, 9))
+"#,
+    },
+    Prog {
+        name: "cnt_escape_simd",
+        small: false,
+        src: r#"
+local out = {}
+local function render(N, delta, ci0)        -- (the constant offset of `Cr` is part of the matched shape)
+    local bits, nbits = 0, 0
+    for y = 0, N - 1 do
+        local Ci = y * delta + ci0
+        for x = 0, N - 1 do
+            local Cr = x * delta - 1.5
+            local bit = 0x1
+            local Zr, Zi, Zr2, Zi2 = 0.0, 0.0, 0.0, 0.0
+            for _ = 1, 50 do
+                Zi = 2.0 * Zr * Zi + Ci
+                Zr = Zr2 - Zi2 + Cr
+                Zi2 = Zi * Zi
+                Zr2 = Zr * Zr
+                if Zi2 + Zr2 > 4.0 then
+                    bit = 0x0
+                    break
+                end
+            end
+            bits = (bits << 1) | bit
+            nbits = nbits + 1
+            if nbits == 8 then
+                out[#out + 1] = bits
+                bits, nbits = 0, 0
+            end
+        end
+        if nbits > 0 then
+            out[#out + 1] = bits << (8 - nbits)
+            bits, nbits = 0, 0
+        end
+    end
+end
+render(48, 2.0 / 48, -1.0)    -- the set: lanes escape at all depths
+render(24, 0.0001, 3.0)       -- every lane escapes in the first iteration
+render(24, 0.0001, 0.6)       -- lanes of both groups escape together, later
+render(24, 0.0001, 0.0)       -- no lane escapes
+local h = 0
+for i = 1, #out do h = (h * 31 + out[i]) % 1000000007 end
+print(#out, h)
+"#,
+    },
+];
+
+/// The count identity of the native paths of [`CNT_PROGS`], and of the programs that found them: a fast subset of
+/// [`instruction_count_identity`] (`scripts/gate-light.sh` runs it).
+#[cfg(feature = "t15_oracle")]
+#[test]
+fn native_paths_keep_the_count_identity() {
+    let names = [
+        "cnt_pure_loop",
+        "cnt_pure_rec",
+        "cnt_escape_simd",
+        "rec_fib",
+        "fnroot_fib",
+        "q_phi_inplace",
+        "for_step_guard",
+    ];
+    let mut jobs = Vec::new();
+    for p in names {
+        for b in [None, Some(3), Some(17), Some(200)] {
+            for t in ["always", "on2", "on"] {
+                let mut j = Job::new(p, t);
+                j.budget = b;
+                j.ident = true;
+                jobs.push(j);
+            }
+        }
+    }
+    let n = jobs.len();
+    let res = run_all(jobs);
+    let bad: Vec<String> = res
+        .iter()
+        .filter_map(|(j, o)| ident_check(o).err().map(|e| format!("{}: {e}", j.tag())))
+        .collect();
+    assert!(
+        bad.is_empty(),
+        "{} of {n} identity failures:\n{}",
+        bad.len(),
+        bad.join("\n")
     );
 }

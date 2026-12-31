@@ -66,6 +66,8 @@ pub struct PureRecPlan {
     ops: Vec<Option<DecodedOp>>,
     /// Live integer slots at each PC (for spilling across non-tail calls).
     live_out: Vec<u16>,
+    /// Instructions charged to the budget at each PC (0: nothing to charge there), [`block_charges`].
+    charge: Vec<u32>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -767,6 +769,14 @@ fn analyze_with(proto: &Proto, self_param: Option<u8>) -> Option<PureRecPlan> {
         }
     }
 
+    let mmbin = |pc: usize| {
+        matches!(
+            Instruction(code[pc]).opcode(),
+            Some(OpCode::Mmbin | OpCode::Mmbini | OpCode::Mmbink)
+        )
+    };
+    let charge = block_charges(&decoded, &mmbin);
+
     let ret_pc_ptr = (code.as_ptr() as u64).wrapping_add(u64::from(ret_pc) * 4);
 
     Some(PureRecPlan {
@@ -780,7 +790,91 @@ fn analyze_with(proto: &Proto, self_param: Option<u8>) -> Option<PureRecPlan> {
         reg_of,
         ops: decoded,
         live_out,
+        charge,
     })
+}
+
+/// The exact instruction count of the native routine: the charge per basic block of the (forward-jumping) bytecode, at the block's first
+/// PC. A block costs one per instruction the interpreter fetches in it (not the `MMBIN*` behind an integer operation, not the `JMP` of a
+/// comparison: not fetched when taken, skipped when not). A block without a call that ends in a comparison whose successors have no other
+/// predecessor charges nothing itself: both successors charge its cost with theirs, so a path charges as few times as possible.
+fn block_charges(ops: &[Option<DecodedOp>], mmbin: &dyn Fn(usize) -> bool) -> Vec<u32> {
+    let n = ops.len();
+    let mut leader = vec![false; n];
+    leader[0] = true;
+    for (pc, op) in ops.iter().enumerate() {
+        match *op {
+            Some(DecodedOp::Jmp { target }) => leader[target] = true,
+            Some(DecodedOp::CmpReg { target, .. } | DecodedOp::CmpImm { target, .. }) => {
+                leader[target] = true;
+                leader[pc + 2] = true;
+            }
+            _ => {}
+        }
+    }
+    // (cost, has a call, last instruction) of the block at each leader.
+    let block = |start: usize| {
+        let (mut cost, mut call, mut pc) = (0u32, false, start);
+        loop {
+            if let Some(op) = ops[pc] {
+                cost += u32::from(!mmbin(pc));
+                call |= matches!(op, DecodedOp::Call { .. });
+                if matches!(
+                    op,
+                    DecodedOp::Jmp { .. }
+                        | DecodedOp::CmpReg { .. }
+                        | DecodedOp::CmpImm { .. }
+                        | DecodedOp::Tailcall { .. }
+                        | DecodedOp::Return { .. }
+                ) {
+                    break;
+                }
+            }
+            if pc + 1 >= n || leader[pc + 1] {
+                break;
+            }
+            pc += 1;
+        }
+        (cost, call, pc)
+    };
+    let succ = |last: usize| -> [Option<usize>; 2] {
+        match ops[last] {
+            Some(DecodedOp::Jmp { target }) => [Some(target), None],
+            Some(DecodedOp::CmpReg { target, .. } | DecodedOp::CmpImm { target, .. }) => {
+                [Some(last + 2), Some(target)]
+            }
+            Some(DecodedOp::Tailcall { .. } | DecodedOp::Return { .. }) | None => [None, None],
+            Some(_) => [(last + 1 < n).then_some(last + 1), None],
+        }
+    };
+    let mut preds = vec![0u32; n];
+    for pc in (0..n).filter(|&pc| leader[pc] && ops[pc].is_some()) {
+        for s in succ(block(pc).2).into_iter().flatten() {
+            preds[s] += 1;
+        }
+    }
+    let mut charge = vec![0u32; n];
+    for pc in 0..n {
+        if !leader[pc] || ops[pc].is_none() {
+            continue;
+        }
+        let (cost, call, last) = block(pc);
+        let total = charge[pc] + cost;
+        let cmp = matches!(
+            ops[last],
+            Some(DecodedOp::CmpReg { .. } | DecodedOp::CmpImm { .. })
+        );
+        let s = succ(last);
+        if cmp && !call && s.iter().flatten().all(|&s| preds[s] == 1) && s[0] != s[1] {
+            charge[pc] = 0;
+            for s in s.into_iter().flatten() {
+                charge[s] += total;
+            }
+        } else {
+            charge[pc] = total;
+        }
+    }
+    charge
 }
 
 /// Parallel move of `srcs[0..k]` into `V0..V{k-1}` using `V7` as cycle-break scratch.
@@ -1064,6 +1158,8 @@ pub fn emit_wrapper_and_body(
     });
 
     // ---- 3. Success! Commit budget, result value, ci.savedpc, and return to interpreter ----
+    // (the outermost `RETURN` is executed by the interpreter, which counts it)
+    out.push(Op::Add(5, Src::Imm(1)));
     out.push(Op::St {
         w: W::B4,
         m: M {
@@ -1116,13 +1212,6 @@ pub fn emit_wrapper_and_body(
     // ---- 4. Native recursive subroutine body (jumped over by fallback path) ----
     out.push(Op::Pad(16));
     out.push(Op::Bind(fn_label));
-    // Single budget charge per call / tailcall entry.
-    out.push(Op::SubJl {
-        d: 5,
-        imm: 4,
-        to: bail_label,
-    });
-
     let n = plan.ops.len();
     let mut pc_labels: Vec<Option<L>> = vec![None; n];
     // Pre-allocate labels for jump targets.
@@ -1143,6 +1232,15 @@ pub fn emit_wrapper_and_body(
     while pc < n {
         if let Some(l) = pc_labels[pc] {
             out.push(Op::Bind(l));
+        }
+        // The budget: the exact count of the block that starts here (every path to a call charges before it, so the recursion is
+        // bounded by the budget).
+        if plan.charge[pc] != 0 {
+            out.push(Op::SubJl {
+                d: 5,
+                imm: plan.charge[pc] as i32,
+                to: bail_label,
+            });
         }
         let Some(op) = plan.ops[pc] else {
             pc += 1;

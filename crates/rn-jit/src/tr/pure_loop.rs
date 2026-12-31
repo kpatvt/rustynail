@@ -67,6 +67,8 @@ struct Plan {
     live_in: u32,
     /// Bitmask of slots written inside the loop body (stored back with `LUA_VNUMINT`).
     written: u32,
+    /// Instructions the interpreter fetches per iteration (the body and the `FORLOOP`; `MMBIN*` behind an integer operation is skipped).
+    cost: u64,
 }
 
 #[inline]
@@ -280,7 +282,17 @@ fn analyze(p: &Proto, loop_pc: usize) -> Option<Plan> {
     if LUA54 && (written & (1u32 << idx_slot)) != 0 {
         return None;
     }
+    let cost = (loop_pc..=for_pc)
+        .filter(|&pc| {
+            !matches!(
+                Instruction(code[pc]).opcode(),
+                Some(OpCode::Mmbin | OpCode::Mmbini | OpCode::Mmbink)
+            )
+        })
+        .count() as u64;
+
     Some(Plan {
+        cost,
         ops,
         nops,
         for_a: for_a_u8,
@@ -855,6 +867,17 @@ pub(crate) fn try_run(st: &mut State, ci: Ci, p: &Proto, pc: *const u32) -> bool
         if !(64..=65_536).contains(&rem) {
             return false;
         }
+        // The `rem` iterations are compiled work: they are charged to the instruction count, and a count budget that does not hold all of
+        // them leaves the loop to tier 1 and the traces, which stop where it runs out.
+        let executed = rem * plan.cost;
+        {
+            // SAFETY: the per-state data is live (the caller holds it for this state); read-only.
+            let d = unsafe { &*crate::rt::data_ptr(st) };
+            // (the loop-head experiment's budget is not a count budget of the state)
+            if !d.adapt_owned() && executed > d.budget().max(0) as u64 {
+                return false;
+            }
+        }
         // Verify every live-in slot holds `LUA_VNUMINT` right now.
         let mut m = plan.live_in;
         while m != 0 {
@@ -889,6 +912,10 @@ pub(crate) fn try_run(st: &mut State, ci: Ci, p: &Proto, pc: *const u32) -> bool
             let _ = (*dp).arena.free(placed.block);
         }
         rn_core::jit_hooks::uncharge_code(st, placed.own);
+        // SAFETY: as above; no other reference to the per-state data is live here.
+        unsafe {
+            (*dp).stats.insns += executed;
+        }
         // Set remaining count to 0 (and sync Lua 5.4 internal index `R[a]`).
         st.set(
             rn_core::state::StkId(base + rem_slot),
@@ -968,6 +995,7 @@ mod tests {
             for_a: 2,
             idx_slot: 4,
             reg_of,
+            cost: 0,
             live_in: (1 << 3) | (1 << 4),
             written: (1 << 3) | (1 << 5) | (1 << 6),
         };
@@ -1016,6 +1044,7 @@ mod tests {
             for_a: 2,
             idx_slot: 4,
             reg_of,
+            cost: 0,
             live_in: (1 << 3) | (1 << 4) | (1 << 6),
             written: (1 << 3) | (1 << 5),
         };

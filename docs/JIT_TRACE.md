@@ -23850,3 +23850,19 @@ Per target program (installed / compiled): cd 9 / 266, raytrace 0 / 39, deltablu
 call (and in front of the guard), while the guard's snapshot map assumes they ran: the exit restored slots from registers holding other values (5.4: an inlined callee's
 function slot got an integer, then `arm_tick_enter_only` dereferenced it; `bench/awfy/json.lua` crashed from 16 iterations). The bail-out path now replays them.
 Test `crates/rn-cli/tests/jit_regress.rs` (through `rnlua`: the in-process harnesses do not reach a trace layout and GC pacing that show it, so there is no mutant).
+
+## Count identity of the code that runs outside tier 1 and the trace ops
+
+`fetches + Stats::insns` must equal the interpreter's fetch count (3.7). Three native paths are not tier 1 or recorded ops and each
+charges its own exact count:
+
+- `pure_loop` (`tr/pure_loop.rs`): `rem` iterations times the fetches per iteration (the body without `MMBIN*`, plus the `FORLOOP`).
+  A count budget that does not hold all of them leaves the loop to tier 1 and the traces.
+- `pure_rec` (`tr/pure_rec.rs`): per basic block of the routine (`block_charges`); the outermost `RETURN` is left to the interpreter.
+  The unbudgeted bail-out (`i32::MAX` instructions in one stay) now comes at the real count, not at 4 per call.
+- `outer_simd` (`tr/outer_simd.rs`): the cost of seven pixels that run all `K` inner iterations, minus `iter_cost * (K - e) - 1` for
+  every lane that escaped in iteration `e`. The lane masks are compared with the last seen ones in the loop; a change is counted out of line.
+
+`tr_core::native_paths_keep_the_count_identity` covers the three (gate-light); `instruction_count_identity` is the full matrix (gate-heavy).
+A new native path needs its charge and a program there. The embedding API's instruction budget does not use this count: it is a count
+hook, and compiled code is not entered while a hook is set.

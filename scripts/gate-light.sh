@@ -71,6 +71,9 @@ gate_core_tests 5.5
 [ "$NO54" = 0 ] && gate_core_tests 5.4
 gate_jit_suite 5.5 trace
 [ "$NO54" = 0 ] && gate_jit_suite 5.4 trace
+# the instruction-count identity of the natively run paths (needs the `t15_oracle` feature; the full matrix is in gate-heavy)
+gate_count_identity 5.5
+[ "$NO54" = 0 ] && gate_count_identity 5.4
 # (`gate_vm_corpus` runs the rn-cli tests on 5.5 only; this is their 5.4 run, `jit_regress` among them)
 if [ "$NO54" = 0 ]; then
   gate_step cli-5.4 1800 - "${GATE_CPUS:--}" "${V54ENV[@]}" cargo test --release -p rn-cli
