@@ -708,7 +708,7 @@ pub mod lib {
     pub const TONUM_BASE: u32 = 36;
     /// `coroutine.status(co)`: operand `co` (thread); returns interned short string (`"running"`, `"dead"`, `"suspended"`, `"normal"`), or 0 if GC is due.
     pub const CORO_STATUS: u32 = 37;
-    /// `table.concat(t)`: `a` = the table, `b` = a constant zero; the result (flag bit 1: long) is the concatenation, 0 for a table
+    /// `table.concat(t [, sep])`: `a` = the table, `b` = the separator string or a constant zero; the result (flag bit 1: long) is the concatenation, 0 for a table
     /// with a metatable, an element that is not a string or a number, a result above [`REP_MAX`] bytes or of the other length class,
     /// or a collector step due. Reads the table: not header-safe.
     pub const CONCAT: u32 = 38;

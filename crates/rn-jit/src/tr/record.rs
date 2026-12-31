@@ -1710,8 +1710,12 @@ pub fn abort(st: &mut State, why: Abort, token: u64) {
 
 // ---- value mapping --------------------------------------------------------------------------------------------
 
-/// `libcall` bit 12: `table.concat(t)` recorded.
+/// `libcall` bit 12: `table.concat(t [, sep])` recorded.
 const LC_CONCAT: u32 = 4096;
+/// The most elements `t` may have when `table.concat(t, sep)` is recorded. Recording saves the stitch (a fixed cost), so it pays when
+/// the call itself is cheap; with longer tables the traces that then run across the call cost more to compile than they save
+/// (`real/wordfreq`: 4 % more instructions).
+const CONCAT_SEP_MAX: u64 = 4;
 /// `libcall` bit 13: `string.format` float / precision / sign items recorded.
 const LC_FMTEXT: u32 = 8192;
 /// `libcall` bit 14: `string.char` of four or five codes recorded.
@@ -1723,9 +1727,16 @@ const LC_MATCHN: u32 = 65536;
 
 /// The length of `table.concat(t)` of a table without a metatable: `None` when an element is not a string or a number, or the
 /// result exceeds [`lib::REP_MAX`] bytes.
-fn concat_len(t: rn_core::table::TableRef, st: &rn_core::state::State) -> Option<usize> {
+fn concat_len(
+    t: rn_core::table::TableRef,
+    st: &rn_core::state::State,
+    sep: usize,
+) -> Option<usize> {
     let n = t.len(&st.g().heap);
-    let mut total = 0usize;
+    let mut total = sep.checked_mul((n as usize).saturating_sub(1))?;
+    if total > lib::REP_MAX {
+        return None;
+    }
     for i in 1..=n as i64 {
         let v = t.get_int(i);
         let l = if let Some(s) = v.as_string() {
@@ -17074,10 +17085,10 @@ impl Rec {
         self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
     }
 
-    /// `table.concat(t)` (no separator: the buffer idiom) of a table without a metatable: one `LIB` op of kind `CONCAT` (the helper
+    /// `table.concat(t [, sep])` of a table without a metatable with a string `sep`: one `LIB` op of kind `CONCAT` (the helper
     /// reads the elements and answers 0, so the guard exits and the interpreter runs the call, for anything but a plain success).
-    /// Every other shape is a plain C call, as with the bit off: with a separator the recording buys nothing on the measured programs
-    /// and `real/wordfreq` compiles 4 % more for it.
+    /// Every other shape (`i` / `j`, a numeric or nil separator, a separator and more than [`CONCAT_SEP_MAX`] elements) is a plain C
+    /// call, as with the bit off.
     fn lib_tconcat(
         &mut self,
         vm: &Vm<'_>,
@@ -17087,16 +17098,27 @@ impl Rec {
         wanted: i32,
         addr: usize,
     ) -> R<usize> {
-        if nargs != 1 {
+        if !(1..=2).contains(&nargs) {
             return self.lib_unrecorded(idx);
         }
+        let sep_len = if nargs == 2 {
+            match vm.slot(a + 2).as_strref() {
+                Some(s) => s.get().len(),
+                None => return self.lib_unrecorded(idx),
+            }
+        } else {
+            0
+        };
         let Some(tbl) = vm.slot(a + 1).as_table() else {
             return self.lib_unrecorded(idx);
         };
         if tbl.metatable().is_some() {
             return self.lib_unrecorded(idx);
         }
-        let Some(len) = concat_len(tbl, &*vm.st) else {
+        if nargs == 2 && tbl.len(&vm.st.g().heap) as u64 > CONCAT_SEP_MAX {
+            return self.lib_unrecorded(idx);
+        }
+        let Some(len) = concat_len(tbl, &*vm.st, sep_len) else {
             return self.lib_unrecorded(idx);
         };
         let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
@@ -17110,8 +17132,12 @@ impl Rec {
             Ty::ShrStr
         };
         let hint = self.lib_hint(vm, a, nargs, wanted);
-        let z = self.kint(0);
-        let r = self.lib_op(lib::CONCAT, rty, t, z, None, hint)?;
+        let sep = if nargs == 2 {
+            self.lib_str_arg(vm, a + 2)?.0
+        } else {
+            self.kint(0)
+        };
+        let r = self.lib_op(lib::CONCAT, rty, t, sep, None, hint)?;
         self.lib_tail(idx, func_rel, top_rel, &[r], true, wanted)
     }
 

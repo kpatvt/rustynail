@@ -3577,6 +3577,16 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "lc_lib2_matrix")],
     },
     Row {
+        name: "tconcat_sep_drop",
+        owner: "BUNDLE-N",
+        dets: &[d("tr_core", "lc_tcs_matrix")],
+    },
+    Row {
+        name: "tconcat_sep_first",
+        owner: "BUNDLE-N",
+        dets: &[d("tr_core", "lc_tcs_matrix")],
+    },
+    Row {
         name: "gsub_max_one",
         owner: "BUNDLE-N",
         dets: &[d("tr_core", "lc_pat_matrix")],

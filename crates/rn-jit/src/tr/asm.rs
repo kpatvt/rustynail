@@ -2353,32 +2353,25 @@ thread_local! {
     static FMT_STASH: std::cell::Cell<([rn_core::value::Value; 3], usize)> = const { std::cell::Cell::new(([rn_core::value::Value::NIL; 3], 0)) };
 }
 
-/// `LIB CONCAT`: `table.concat(t)` for a table without a metatable (see [`lib::CONCAT`]): 0 for anything else.
-///
-/// # Safety
-/// `args[0]` is a live table.
-unsafe fn tconcat_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) -> u64 {
-    // SAFETY: caller contract.
-    let t = unsafe { rn_core::table::TableRef::from_raw(args[0] as *mut rn_core::table::Table) };
-    if t.metatable().is_some() && !mutants::active("tconcat_mt_skip") {
-        return 0;
-    }
-    let n = t.len(&st.g().heap) as i64;
-    let mut out = STR_BUF.with(std::cell::Cell::take);
-    out.clear();
-    let mut ok = true;
-    // MUTANT `tconcat_last_skip`: the last element is left out
-    let n = if mutants::active("tconcat_last_skip") {
-        n - 1
-    } else {
-        n
-    };
+/// The elements `1 ..= n` of `t` (with `sep` between them when `SEP`) appended to `out`: false for an element that is not a string
+/// or a number, or a result above [`lib::REP_MAX`] bytes.
+#[inline(always)]
+fn tconcat_fill<const SEP: bool>(
+    t: rn_core::table::TableRef,
+    n: i64,
+    sep: &[u8],
+    out: &mut Vec<u8>,
+) -> bool {
     for i in 1..=n {
         // (the array part is read directly, as `tconcat` does; the rest by the raw lookup)
         let v = match t.get_int_arr(i) {
             Some(v) => v,
             None => t.get_int(i),
         };
+        // MUTANT `tconcat_sep_first`: a separator also before the first element
+        if SEP && (i > 1 || mutants::active("tconcat_sep_first")) {
+            out.extend_from_slice(sep);
+        }
         if let Some(s) = v.as_string() {
             let b = s.as_bytes();
             if b.len() == 1 {
@@ -2389,14 +2382,60 @@ unsafe fn tconcat_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) 
         } else if let Some(x) = v.as_number() {
             rn_core::number::with_tostring(x, |b| out.extend_from_slice(b));
         } else {
-            ok = false;
-            break;
+            return false;
         }
         if out.len() > lib::REP_MAX {
-            ok = false;
-            break;
+            return false;
         }
     }
+    true
+}
+
+/// `LIB CONCAT`: `table.concat(t [, sep])` for a table without a metatable (see [`lib::CONCAT`]): 0 for anything else.
+///
+/// # Safety
+/// `args[0]` is a live table.
+unsafe fn tconcat_core(st: &mut rn_core::state::State, fl: u32, args: [u64; 3]) -> u64 {
+    // SAFETY: caller contract.
+    let t = unsafe { rn_core::table::TableRef::from_raw(args[0] as *mut rn_core::table::Table) };
+    if t.metatable().is_some() && !mutants::active("tconcat_mt_skip") {
+        return 0;
+    }
+    // the separator (operand `b`: a string, 0 for none; flag bit 3: long)
+    let sep = if args[1] == 0 {
+        None
+    } else {
+        let tag = if fl & 8 != 0 {
+            rn_core::value::ctb(rn_core::value::LUA_VLNGSTR)
+        } else {
+            rn_core::value::ctb(rn_core::value::LUA_VSHRSTR)
+        };
+        // SAFETY: caller contract: a live string (the trace's type guard); `Value` is `repr(C)` `{ tag word, payload }`.
+        let v: rn_core::value::Value = unsafe {
+            std::mem::transmute::<[u64; 2], rn_core::value::Value>([u64::from(tag), args[1]])
+        };
+        v.as_strref()
+    };
+    // MUTANT `tconcat_sep_drop`: the separator is left out
+    let sep = match &sep {
+        Some(s) if !mutants::active("tconcat_sep_drop") => s.get().as_bytes(),
+        _ => b"",
+    };
+    let n = t.len(&st.g().heap) as i64;
+    let mut out = STR_BUF.with(std::cell::Cell::take);
+    out.clear();
+    // MUTANT `tconcat_last_skip`: the last element is left out
+    let n = if mutants::active("tconcat_last_skip") {
+        n - 1
+    } else {
+        n
+    };
+    // (two copies of the loop: the one without a separator stays as tight as it was)
+    let ok = if sep.is_empty() {
+        tconcat_fill::<false>(t, n, sep, &mut out)
+    } else {
+        tconcat_fill::<true>(t, n, sep, &mut out)
+    };
     // MUTANT `tconcat_kind_skip`: the result's length class is not compared with the recorded one
     let r = if ok
         && ((out.len() > rn_core::string::MAX_SHORT_LEN) == (fl & 2 != 0)
@@ -18118,6 +18157,7 @@ impl<'a> Cx<'a> {
                         | lib::GSUB
                         | lib::MATCHN
                         | lib::GMATCH_NEW
+                        | lib::CONCAT
                 ) && self.ir.ty_of(ins.b) == Ty::LngStr
                 {
                     fl |= 8;

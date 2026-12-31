@@ -105,7 +105,7 @@ for i = 1, 3000 do
 end
 print("gmatch", tot, longs)
 
--- a side recording of a loop root that stitches at a C call it cannot record (`table.concat`) after enough steps
+-- a side recording of a loop root that stitches at a C call it cannot record (`table.concat` with a range) after enough steps
 local tc = 0
 local parts = { "a", "b", "c" }
 for i = 1, 3000 do
@@ -116,7 +116,7 @@ for i = 1, 3000 do
     local w = z - x
     local v = w + y
     local u = v * 2
-    tc = tc + #table.concat(parts, ",") + u % 7
+    tc = tc + #table.concat(parts, ",", 1, 3) + u % 7
   else
     tc = tc + 1
   end

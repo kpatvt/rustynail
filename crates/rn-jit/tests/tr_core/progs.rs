@@ -14215,6 +14215,45 @@ print(table.concat(out, "\n"))
 "####,
     },
     Prog {
+        name: "lc_tcs",
+        small: true,
+        src: r####"
+-- `table.concat(t, sep)` with at most four elements: short, long and empty separators and results, kinds of elements, changes
+-- of the table after the recording, and everything that must stay a plain call.
+local out = {}
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, "|") end
+local concat = table.concat
+local long = string.rep("=", 45)
+local function a(n) local t, acc, last = { "a", "bb", 3 }, 0, "" for i = 1, n do t[i % 3 + 1] = (i % 5 == 0) and i or (i % 7 == 0 and i + 0.5 or "s" .. i % 11) local s = concat(t, ", ") acc = acc + #s last = s end return acc, last end
+P(a(400))
+local function b(n) local acc, x, y, z = 0 for i = 1, n do local t = { "k", i % 10 } x = concat(t, long) y = concat(t, "") z = concat({ "solo" }, "+") acc = acc + #x + #y + #z + #concat({}, ":") end return acc, x, y, z end
+P(b(400))
+-- the result changes its length class, the table grows past four elements and shrinks again, the separator changes
+local function c(n) local t, acc, last = {}, 0 for i = 1, n do t[#t + 1] = "0123456789" local s = concat(t, i % 50 < 25 and "-" or "~~") acc = (acc * 31 + #s) % 1000003 last = s if #t > 9 then t = { "z" } end end return acc, last end
+P(c(400))
+local function d(n) local last for i = 1, n do local u = { "p", "q" } if i == 200 then setmetatable(u, { __len = function() return 4 end, __index = function(_, k) return "m" .. k end }) end if i >= 200 then setmetatable(u, getmetatable(u) or { __index = function(_, k) return "n" .. k end, __len = function() return 3 end }) end last = concat(u, ";") end return last end
+P(d(400))
+local function e(n, bad) for i = 1, n do local u = { "1", "2", "3" } if i == 200 then u[2] = bad end local s = concat(u, ",") assert(s == "1,2,3") end end
+P(pcall(e, 400, {}))
+P(pcall(e, 400, true))
+P(pcall(e, 400, "x"))
+local function f(n) local x for i = 1, n do x = concat({ "a", "b" }, i > 100 and 7 or "+") end return x end
+P(f(300))
+P(pcall(function() for i = 1, 300 do local s = concat({ "a", "b" }, i < 200 and "," or nil) assert(#s >= 2) end return "ok" end))
+P(pcall(function() for i = 1, 300 do local s = concat({ "a", "b" }, i < 200 and "," or {}) end end))
+P(pcall(function() for i = 1, 300 do local v = i < 200 and { "a" } or "notatable" local s = concat(v, ",") end end))
+P(pcall(function() local acc = 0 for i = 1, 300 do acc = acc + #concat({ "a", "b", "c" }, ",", 2) + #concat({ "a", "b", "c" }, ",", 1, 2) end return acc end))
+-- a hole before the border, keys in the hash part
+local function g(n) local h = {} h[2] = "two" h[1] = "one" local x for i = 1, n do h[i % 2 + 1] = "v" .. i % 10 x = concat(h, "/") end return x end
+P(g(300))
+-- a tail call in a vararg function: the function slot moves back before the native runs
+local function va(...) local t = { "v", tostring((...)) } return concat(t, "+") end
+local function h(n) local x, acc = "", 0 for i = 1, n do x = va(i) acc = acc + #x end return acc, x end
+P(h(300))
+print(concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_lib2",
         small: true,
         src: r####"

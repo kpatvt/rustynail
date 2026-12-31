@@ -801,6 +801,8 @@ pub const NAMES: &[&str] = &[
     "tconcat_mt_skip",
     "tconcat_last_skip",
     "tconcat_kind_skip",
+    "tconcat_sep_drop",
+    "tconcat_sep_first",
     // `libcall` bit 15
     "gsub_max_one",
     "gsub_kind_skip",
@@ -1992,7 +1994,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1295);
+        assert_eq!(NAMES.len(), 1297);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();

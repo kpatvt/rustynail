@@ -15387,6 +15387,13 @@ fn lc_lib2_matrix() {
     assert!(!compare(ba_jobs("lc_lib2", &["", "libcall=4095"])).is_empty());
 }
 
+/// `table.concat(t, sep)` of small tables (`lc_tcs`), against the reference in every trace mode with verification, exit storms,
+/// forced compilation and GC stress.
+#[test]
+fn lc_tcs_matrix() {
+    assert!(!compare(ba_jobs("lc_tcs", &["", "libcall=4095"])).is_empty());
+}
+
 /// Long string constants recorded as `KPTR` of a long string (`lc_kstr`).
 #[test]
 fn lc_kstr_matrix() {
