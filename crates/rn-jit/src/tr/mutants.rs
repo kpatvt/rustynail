@@ -868,6 +868,7 @@ pub const NAMES: &[&str] = &[
     "repcls_guard_skip",
     "tunpack_meta_skip",
     "tunpack_len_guard_skip",
+    "tunpack_args_guard_skip",
     "tunpack_off_by_one",
     "tonum_fail_guard_skip",
     "libk_lean_find_swapped",
@@ -1995,7 +1996,7 @@ mod tests {
 
     #[test]
     fn registry_is_the_frozen_list() {
-        assert_eq!(NAMES.len(), 1298);
+        assert_eq!(NAMES.len(), 1299);
         let mut v = NAMES.to_vec();
         v.sort_unstable();
         v.dedup();

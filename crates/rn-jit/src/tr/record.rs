@@ -17437,8 +17437,9 @@ impl Rec {
         Some(n)
     }
 
-    /// BUNDLE-R (`libcall` bit 5): `table.unpack(t)` of a table without a metatable whose `#t` is at most 16: one `TLEN` guarded to the
-    /// length seen, then the elements `t[1] .. t[n]` as array loads (no helper). The results are pushed above the arguments as the native does.
+    /// BUNDLE-R (`libcall` bit 5): `table.unpack(t [, i [, j]])` of a table without a metatable, at most 16 results: without `j` one
+    /// `TLEN` guarded to the length seen, integer `i` / `j` guarded to the values seen, then the elements `t[i] .. t[j]` as array
+    /// loads (no helper). The results are pushed above the arguments as the native does.
     fn lib_tunpack(
         &mut self,
         vm: &Vm<'_>,
@@ -17449,7 +17450,7 @@ impl Rec {
         addr: usize,
     ) -> R<usize> {
         const MAX_UNPACK: i64 = 16;
-        if nargs != 1 {
+        if !(1..=3).contains(&nargs) {
             return self.lib_unrecorded(idx);
         }
         let tv = vm.slot(a + 1);
@@ -17457,9 +17458,31 @@ impl Rec {
         let Some(tbl) = tv.as_table().filter(|t| t.metatable().is_none()) else {
             return self.lib_unrecorded(idx);
         };
-        let Some(nobs) = Self::lib_border_exact(tbl).filter(|&n| n <= MAX_UNPACK) else {
+        let from = match nargs {
+            1 => 1,
+            _ => match vm.slot(a + 2).as_int() {
+                Some(i) => i,
+                None => return self.lib_unrecorded(idx),
+            },
+        };
+        let to = match nargs {
+            3 => vm.slot(a + 3).as_int(),
+            _ => Self::lib_border_exact(tbl),
+        };
+        let Some(to) = to else {
             return self.lib_unrecorded(idx);
         };
+        let count = if to < from {
+            0
+        } else {
+            to.saturating_sub(from).saturating_add(1)
+        };
+        // (with `i` / `j` the elements must all be in the array part; `t[1 .. #t]` is by definition)
+        if count > MAX_UNPACK
+            || (nargs > 1 && count > 0 && (from < 1 || to > i64::from(tbl.array_size())))
+        {
+            return self.lib_unrecorded(idx);
+        }
         let (func_rel, top_rel) = self.lib_head(vm, a, nargs, addr)?;
         let t = self.rd(vm, a + 1)?;
         if t.1 != Ty::Tab {
@@ -17468,14 +17491,24 @@ impl Rec {
         if !mutants::active("tunpack_meta_skip") {
             self.meta_guard(t.0, tbl, rn_core::meta::Tm::Len)?;
         }
-        let n = self.b.emit_flags(TOp::Tlen, Ty::Int, 0, t.0, NOREF, 0)?;
-        self.post_val = Some(Value::int(nobs));
-        if !mutants::active("tunpack_len_guard_skip") {
-            let kn = self.kint(nobs);
-            self.guard(TOp::Eq, Ty::I64, n, kn, 0)?;
+        for j in 2..=nargs {
+            let (r, v) = self.lib_int_arg(vm, a + j)?;
+            if !mutants::active("tunpack_args_guard_skip") {
+                let k = self.kint(v);
+                self.guard(TOp::Eq, Ty::I64, r, k, 0)?;
+            }
+        }
+        if nargs < 3 {
+            let n = self.b.emit_flags(TOp::Tlen, Ty::Int, 0, t.0, NOREF, 0)?;
+            self.post_val = Some(Value::int(to));
+            if !mutants::active("tunpack_len_guard_skip") {
+                let kn = self.kint(to);
+                self.guard(TOp::Eq, Ty::I64, n, kn, 0)?;
+            }
         }
         let mut res = Vec::new();
-        for p in 1..=nobs {
+        for p in 0..count {
+            let p = from + p;
             let key = self.kint(p + i64::from(mutants::active("tunpack_off_by_one")));
             res.push(self.array_get(vm, t, a + 1, key, p)?);
         }

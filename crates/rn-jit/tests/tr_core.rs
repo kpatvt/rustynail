@@ -15387,6 +15387,13 @@ fn lc_lib2_matrix() {
     assert!(!compare(ba_jobs("lc_lib2", &["", "libcall=4095"])).is_empty());
 }
 
+/// `table.unpack(t, i [, j])` (`lc_unpack`), against the reference in every trace mode with verification, exit storms, forced
+/// compilation and GC stress.
+#[test]
+fn lc_unpack_matrix() {
+    assert!(!compare(ba_jobs("lc_unpack", &["", "libcall=131071"])).is_empty());
+}
+
 /// `string.find` with captures (`lc_find`), against the reference in every trace mode with verification, exit storms, forced
 /// compilation and GC stress.
 #[test]

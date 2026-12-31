@@ -14247,6 +14247,43 @@ print(table.concat(out, "\n"))
 "####,
     },
     Prog {
+        name: "lc_unpack",
+        small: true,
+        src: r####"
+-- `table.unpack(t, i [, j])`: constant and changing bounds, empty ranges, nils, the table changing under the trace, metatables,
+-- every result count, errors.
+local out = {}
+local unpack = table.unpack
+local function P(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ",") end
+local function enc(...) local s = select("#", ...) .. ":" for i = 1, select("#", ...) do s = s .. tostring((select(i, ...))) .. ";" end return s end
+local function u1(n) local acc, t = 0, { 10, 20, 30, 40, 50 } local last for i = 1, n do
+  local a, b, c = unpack(t, 2) local d = enc(unpack(t, 1, 3)) local e = enc(unpack(t, 3, 2)) local f = select(2, unpack(t, 1, 5)) local g = enc(unpack(t, 6)) local h = enc(unpack(t, 5, 5))
+  local x, y = unpack(t, -3, -4) unpack(t, 2, 4)
+  last = enc(a, b, c, d, e, f, g, h, x, y) t[i % 5 + 1] = i % 13 acc = acc + #last end return acc, last end
+P(u1(500))
+-- the bounds come from a table: they change under the recorded trace
+local function u2(n) local t = { 1, 2, 3, 4, 5, 6 } local is, js = {}, {} for i = 1, n do is[i] = i > 200 and i % 4 + 1 or 2 js[i] = i > 200 and i % 7 or 4 end
+  local acc, r = 0, {} for i = 1, n do local s = enc(unpack(t, is[i], js[i])) .. enc(unpack(t, is[i])) acc = (acc * 31 + #s) % 1000003 if i % 41 == 0 then r[#r + 1] = s end end return acc, table.concat(r, "|") end
+P(u2(500))
+-- nils inside the range, shrinking and growing, a metatable that appears
+local function u3(n) local t = { 1, 2, 3, 4, 5, 6, 7, 8 } local last for i = 1, n do
+  if i == 120 then t[3] = nil end if i == 160 then t = { 1, 2, 3, 4 } end if i == 220 then for k = 5, 30 do t[k] = k end end
+  if i == 260 then t = { 1, nil, 3, nil, 5 } end if i == 300 then setmetatable(t, { __index = function(_, k) return "m" .. k end, __len = function() return 7 end }) end
+  last = enc(unpack(t, 1, 5)) .. enc(unpack(t, 2)) if i % 20 == 0 then out[#out + 1] = last end end return last end
+P(u3(400))
+local function u4(n) local t = { 1, 2, 3 } local last for i = 1, n do local j = i > 200 and nil or 2 last = enc(unpack(t, 2, j)) .. enc(unpack(t, i > 250 and 2.0 or 2, 3)) end return last end
+P(u4(300))
+P(pcall(function() local t = { 1, 2 } for i = 1, 300 do local a = unpack(t, 1, i < 200 and 2 or math.maxinteger) end end))
+P(pcall(function() local t = { 1, 2 } for i = 1, 300 do local a = unpack(t, i < 200 and 1 or math.mininteger, 2) end end))
+P(pcall(function() local t = { 1, 2 } for i = 1, 300 do local a = unpack(t, i < 200 and 1 or "x") end end))
+P(pcall(function() for i = 1, 300 do local v = i < 200 and { 1, 2 } or 5 local a = unpack(v, 1, 2) end end))
+local function tail(t) return unpack(t, 2, 3) end
+local function u5(n) local acc = 0 for i = 1, n do local a, b, c = tail({ i, i + 1, i + 2 }) acc = acc + a + b + (c and 1 or 0) end return acc end
+P(u5(300))
+print(table.concat(out, "\n"))
+"####,
+    },
+    Prog {
         name: "lc_tcs",
         small: true,
         src: r####"

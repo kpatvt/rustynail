@@ -3832,6 +3832,11 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "br_lib_matrix")],
     },
     Row {
+        name: "tunpack_args_guard_skip",
+        owner: "BUNDLE-R",
+        dets: &[d("tr_core", "lc_unpack_matrix")],
+    },
+    Row {
         name: "tunpack_off_by_one",
         owner: "BUNDLE-R",
         dets: &[d("tr_core", "br_lib_matrix")],
