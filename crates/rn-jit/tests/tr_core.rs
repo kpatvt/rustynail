@@ -3768,9 +3768,11 @@ fn ineffective_fn_root(prog: &str) {
 /// (an empty one would only add an entry, an exit and another hot exit). Mutant `fn_side_at_return`.
 #[test]
 fn fn_root_final_exit_gets_no_side_trace() {
-    let mut j = Job::new("fnroot_mixed", "always");
-    j.limits = "fnroot=1,fnmin=4,maxside=8".into();
-    let res = compare(vec![j]);
+    let res = compare(
+        ["fnroot_mixed", "fnroot_vararg_loop"]
+            .map(|p| Job::new(p, "always").limits_s("fnroot=1,fnmin=4,maxside=8"))
+            .into(),
+    );
     for (j, o) in &res {
         assert!(
             o.stats.installed >= 1,
@@ -4923,6 +4925,8 @@ fn s75_dynunroll_programs() {
                     .env("RUSTYNAIL_GC_STRESS", "2"),
             );
         }
+        // a bound that changes after the loop was recorded as skipped. Detector of `dynunroll_skip_unguarded` on 5.4
+        jobs.push(Job::new("s75_dyn_skip", trace).limits_s("dynunroll=16"));
     }
     compare(jobs);
 }
@@ -12242,6 +12246,25 @@ fn k6_selfrec_programs() {
                 off.installed
             );
         }
+        // (5.4: `always` and `on2` show it on the path-switching program: without the mark both knob values form the same traces)
+        if trace != "on" && cfg!(rustynail_lua54) {
+            let of = |lim: &str| {
+                let j = res.iter().find(|(j, _)| {
+                    j.prog == "k6_02_path_switch"
+                        && j.trace == trace
+                        && j.limits == lim
+                        && j.opts == "+verify"
+                        && j.env.is_empty()
+                });
+                let s = &j.expect("job").1.stats;
+                (s.recorded, s.installed)
+            };
+            assert_ne!(
+                of("fnself=0"),
+                of("fnself=16"),
+                "[{trace}] fnself=16 changes the formation (recorded, installed)"
+            );
+        }
     }
 }
 
@@ -12317,6 +12340,15 @@ fn k2_methrec_programs() {
             assert!(
                 (on.installed, on.entered, on.recorded)
                     != (off.installed, off.entered, off.recorded),
+                "[{trace}] fnrec=4 changes the formation: {} vs {}",
+                on.line(),
+                off.line()
+            );
+        }
+        // (5.4: the difference is in `always` and `on`, not in `on2`)
+        if trace != "on2" && cfg!(rustynail_lua54) {
+            assert!(
+                (on.installed, on.recorded) != (off.installed, off.recorded),
                 "[{trace}] fnrec=4 changes the formation: {} vs {}",
                 on.line(),
                 off.line()
@@ -12914,6 +12946,9 @@ fn setmt_black_barrier_programs() {
         jobs.push(Job::new("a1_setmt_black", trace).opts("-fwd -cse -loop -sink"));
         jobs.push(Job::new("a1_setmt_black", trace).env("RUSTYNAIL_GC_STRESS", "2"));
         jobs.push(Job::new("a1_setmt_black", trace).env("RUSTYNAIL_GC_STRESS", "1"));
+        // the heap verifier at the program's own collections: a white metatable behind a black table is reported whether or not the program
+        // reads it afterwards (on 5.4 the output is the same without the barrier: `smi_black_skip` passed the jobs above)
+        jobs.push(Job::new("a1_setmt_black", trace).env("RUSTYNAIL_GC_VERIFY", "1"));
     }
     jobs.push(Job::new("a1_setmt_black", "t1"));
     for o in compare(jobs) {
@@ -13564,6 +13599,7 @@ fn r1_regcarry_programs() {
     let progs = [
         "r1_nbody_pairs",
         "r1_type_flip",
+        "r1_type_flip_call",
         "r1_error_locals",
         "r1_hook_locals",
         "r1_gc_coroutine",
@@ -14392,10 +14428,6 @@ fn s78_stitch_programs() {
     .iter()
     .enumerate()
     {
-        // (5.4: `RETF` is off, C63, so neither the pops nor the frame links behind a `TFORPREP` form there)
-        if cfg!(rustynail_lua54) && k >= 3 {
-            continue;
-        }
         assert!(seen[k] > 0, "stitch=63 forms {what}: {seen:?}");
     }
 }
@@ -17369,6 +17401,9 @@ fn retf54_sift_program() {
         jobs.push(Job::new(&prog, trace).opts("+exitstorm=7 +verify +randra=5"));
         jobs.push(Job::new(&prog, trace).env("RUSTYNAIL_GC_STRESS", "2"));
     }
+    // a segmented side trace under the oracle and another register allocation: the detector of `dlink_oracle_first` on 5.4, where the
+    // programs of `s93_latent_stale_slot` form none
+    jobs.push(Job::new(&prog, "always").opts("+verify -fwd +randra=13"));
     let res = compare(jobs.into_iter().map(|j| j.seed(0)).collect());
     let (j, o) = &res[0];
     assert!(
@@ -18693,10 +18728,28 @@ fn z191_resink_ends_programs() {
             }
         }
     }
+    for trace in ["always", "on2"] {
+        for opts in ["", "+verify"] {
+            jobs.push(Job::new("z191_ret_pop", trace).opts(opts).limits_s(ON));
+        }
+    }
     for j in jobs.iter_mut().filter(|j| j.seed.is_none()) {
         j.seed = Some(1);
     }
     let res = compare(jobs);
+    // the popping side trace keeps the table sunk (`sinkside3_seg_off`: it is materialised at every call): the detector on 5.4, where
+    // `z191_cd12` forms no segmented side trace
+    for (j, o) in res
+        .iter()
+        .filter(|(j, _)| j.prog == "z191_ret_pop" && j.opts.is_empty())
+    {
+        assert!(
+            o.stats.retf >= 1 && o.stats.resink_sides >= 1 && o.stats.materialised < 100,
+            "{}: the popping side trace materialises: {}",
+            j.tag(),
+            o.stats.line()
+        );
+    }
     let plain = |lim: &str| {
         res.iter()
             .find(|(j, _)| {
@@ -20427,6 +20480,12 @@ fn g154_ivreduce_programs() {
             }
         }
     }
+    // on 5.4 this is the program whose loop keeps the rewrite (the build without it fails), so the detector there of `ivr_flag_dropped`,
+    // `ivr_stub_no_neg` and `ivr_rust_no_neg`: the programs above drop it, as no loop of theirs saves a PHI without float-array loads
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new("s116_farr", trace));
+        jobs.push(Job::new("s116_farr", trace).opts("+exitstorm=3 +verify"));
+    }
     compare(jobs);
 }
 
@@ -20543,18 +20602,16 @@ fn g154_ivreduce2_programs() {
         let _ = std::fs::remove_dir_all(&dir);
         n
     }
-    if !cfg!(rustynail_lua54) {
-        assert_eq!(body_complements("g154_aidx_inv", "ivreduce2=0"), 0);
-        assert!(
-            body_complements("g154_aidx_inv", "ivreduce2=1") >= 1,
-            "no complemented index in the matrix loop"
-        );
-        assert_eq!(
-            body_complements("g154_aidx_single", "ivreduce2=1"),
-            0,
-            "a complemented index used once"
-        );
-    }
+    assert_eq!(body_complements("g154_aidx_inv", "ivreduce2=0"), 0);
+    assert!(
+        body_complements("g154_aidx_inv", "ivreduce2=1") >= 1,
+        "no complemented index in the matrix loop"
+    );
+    assert_eq!(
+        body_complements("g154_aidx_single", "ivreduce2=1"),
+        0,
+        "a complemented index used once"
+    );
 }
 
 /// Section 154G: the loop variable's register goes when nothing else reads it (the dump of the loop trace has one PHI fewer with `ivreduce`), and stays
@@ -20614,7 +20671,10 @@ fn g154_array_rec_keeps_phis() {
                 let text = std::fs::read_to_string(&p).unwrap();
                 lines.extend(
                     text.lines()
-                        .filter(|l| l.starts_with("; loop: "))
+                        // the loop statistics and the snapshots (`S<n> pc=..`): a discarded rewrite leaves no entry naming another value
+                        .filter(|l| {
+                            l.starts_with("; loop: ") || (l.starts_with('S') && l.contains(" pc="))
+                        })
                         .map(str::to_string),
                 );
             }

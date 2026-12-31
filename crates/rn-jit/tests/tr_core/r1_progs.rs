@@ -81,6 +81,43 @@ print(table.concat(r, "|"))
 "#,
     },
     Prog {
+        name: "r1_type_flip_call",
+        small: false,
+        src: r#"
+-- `r1_type_flip` with a callee in the inner loop and longer loops: the program of the pair that forms carry links on 5.4 as well
+local function id(x) return x end
+local f = id
+local function run(n, m, flip)
+  local acc, k = 0, 1
+  local out = {}
+  for i = 1, n do
+    local base = i
+    local v = flip(i)
+    for j = 1, m do
+      acc = acc + f(base * j)
+      k = k + 1
+    end
+    acc = acc + v
+    out[#out + 1] = math.type(acc) or type(acc)
+  end
+  return acc, k, table.concat(out, ",")
+end
+local function flip_none(i) return 1 end
+local function flip_f(i) return (i % 3 == 0) and 0.5 or 1 end
+local function flip_s(i) return (i % 5 == 0) and "2" or 3 end
+local r = {}
+for k = 1, 60 do run(12, 9, flip_none) end
+for k = 1, 3 do r[#r + 1] = table.concat({ run(12, 9, flip_none) }, ";") end
+for k = 1, 60 do run(12, 9, flip_f) end
+for k = 1, 3 do r[#r + 1] = table.concat({ run(12, 9, flip_f) }, ";") end
+for k = 1, 30 do run(12, 9, flip_s) end
+for k = 1, 3 do r[#r + 1] = table.concat({ run(12, 9, flip_s) }, ";") end
+for k = 1, 30 do run(12, 9, flip_none) end
+r[#r + 1] = table.concat({ run(12, 9, flip_none) }, ";")
+print(table.concat(r, "|"))
+"#,
+    },
+    Prog {
         name: "r1_error_locals",
         small: false,
         src: r#"

@@ -3,15 +3,18 @@
 //! built through the object idiom, constructors with a one-node part, deletions, integer keys, `rawset`) is compared with the reference
 //! interpreter's (checked in as `tests/data/l2_small_insert_order.expected`, produced by `ref/55/build-seed0/refrun`). The layout
 //! equality itself is a unit test of rn-core (`tests_table::smallins_matches_generic`); this test is the detector of the mutant
-//! `smallins_order_swap` (rn-core mutants are applied by `apply_vm_mutants`). 5.5 only: 5.4 keeps the general path.
+//! `smallins_order_swap` (rn-core mutants are applied by `apply_vm_mutants`). The short path
+//! is shared with the 5.4 build, which compares with `tests/data/l2_small_insert_order54.expected` (`ref/54/build-seed0/refrun`).
 #![cfg(feature = "trace")]
-#![cfg(not(rustynail_lua54))]
 
 use rn_core::state::{LuaState, LUA_MULTRET};
 use rn_core::status::Status;
 
 const SCRIPT: &str = include_str!("../../../tests/vm_seed0/l2_small_insert_order.lua");
+#[cfg(not(rustynail_lua54))]
 const EXPECTED: &str = include_str!("data/l2_small_insert_order.expected");
+#[cfg(rustynail_lua54)]
+const EXPECTED: &str = include_str!("data/l2_small_insert_order54.expected");
 
 const PRE: &str = "local __buf = {}\n\
 local function print(...) local n = select('#', ...) local t = {} \

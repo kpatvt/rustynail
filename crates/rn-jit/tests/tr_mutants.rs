@@ -5739,7 +5739,10 @@ const TABLE: &[Row] = &[
     Row {
         name: "dlink_oracle_first",
         owner: "S97",
-        dets: &[d("tr_core", "s93_latent_stale_slot")],
+        dets: &[
+            d("tr_core", "s93_latent_stale_slot"),
+            d("tr_core", "retf54_sift_program"),
+        ],
     },
     Row {
         name: "dj_sig_ignored",
@@ -6963,6 +6966,10 @@ const TABLE: &[Row] = &[
 /// (`rn_core::table::BITFARR == 0`: no table has the bit, the sites are inert).
 #[cfg_attr(not(all(feature = "tr_mutants", not(miri))), allow(dead_code))]
 const FARR_ONLY: &[&str] = &[
+    // section 154G: the NaN cold path of a float-array load and the displacement of its tag byte; no `ALOAD` carries `ALOAD_FARR` without
+    // the float-array bit
+    "ivr_cold_c0",
+    "ivr_cold_no_neg",
     "farr_nan_skip",
     "farr_chk_skip",
     "farr_clear_skip",
@@ -6977,6 +6984,13 @@ const FARR_ONLY: &[&str] = &[
     "v3_farr_guard_skip",
     "v3_aloadf_nan_skip",
     "v3_fclr_skip",
+    // section L1: the inline read of an external string's bytes; no Lua or C API path of the 5.4 build creates an external string
+    // (`Heap::new_str_from_vec` copies there and there is no `lua_pushexternalstring`)
+    "bytext_inline_read",
+    // section 131B.1: the site decides only in a function-entry family's side recording after a `RETF` pop, and 5.4's `retf` refuses every
+    // such pop unless `inner_ret` asks for it (`innerlink` bit 1, off by default): no recording of the 5.4 `tr_core` run reaches it, and no
+    // program tried with `innerlink=2` / `3` shows a difference (unobserved there, not proven impossible)
+    "retf_caller_unroll",
 ];
 
 /// Mutants whose injection site exists only under `--cfg rustynail_lua54` (the 5.5 run skips them).

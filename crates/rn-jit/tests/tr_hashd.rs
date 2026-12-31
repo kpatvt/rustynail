@@ -2,14 +2,13 @@
 //! `fast_hash(bytes) ^ seed` with `extra == 0`; the `luaS_hash` value is computed when the string first becomes a table key).
 //! In-process tests of the three things the scheme must keep: (1) the `pairs` order of run-time created keys equals the
 //! reference interpreter's (checked in as `tests/data/hashd_pairs_order.expected`, produced by `ref/55/build-seed0/refrun`
-//! on `tests/vm_seed0/lazy_hash_pairs_order.lua`, seed 0), (2) the promoted hash equals `lua_hash(bytes, seed)` for a
+//! on `tests/vm_seed0/lazy_hash_pairs_order.lua`, seed 0; `..54.expected` with `ref/54` for the 5.4 build), (2) the promoted hash equals `lua_hash(bytes, seed)` for a
 //! nonzero seed, (3) the string table stays consistent (interning, removal at sweep, shrink / grow rehash) with promoted and
 //! unpromoted strings mixed.
 //!
 //! Detectors of the mutants `promote_skip`, `strtab_idx_raw`, `chain_cmp_hash_only`, `promote_seed0` (and, with the program
 //! `hashd_absent_then_insert` of `tr_core`, `record_mainpos_raw`).
 #![cfg(feature = "trace")]
-#![cfg_attr(rustynail_lua54, allow(dead_code))] // every test is Lua 5.5 only: the helpers are unused on 5.4
 
 use rn_core::state::{LuaState, LUA_MULTRET};
 use rn_core::status::Status;
@@ -18,6 +17,8 @@ use rn_core::string::lua_hash;
 const SCRIPT: &str = include_str!("../../../tests/vm_seed0/lazy_hash_pairs_order.lua");
 #[cfg(not(rustynail_lua54))]
 const EXPECTED: &str = include_str!("data/hashd_pairs_order.expected");
+#[cfg(rustynail_lua54)]
+const EXPECTED: &str = include_str!("data/hashd_pairs_order54.expected");
 
 const PRE: &str = "local __buf = {}\n\
 local function print(...) local n = select('#', ...) local t = {} \
@@ -48,7 +49,6 @@ fn run(st: &mut LuaState, src: &str) -> String {
     s
 }
 
-#[cfg(not(rustynail_lua54))]
 #[test]
 fn hashd_pairs_order_matches_the_reference() {
     let mut st = state(0);

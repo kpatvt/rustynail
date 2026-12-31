@@ -114,6 +114,24 @@ pub const PROGS: &[Prog] = &[
         src: include_str!("../../../../tests/vm/s75_dynunroll.lua"),
     },
     Prog {
+        name: "s75_dyn_skip",
+        small: true,
+        // section 75.7: a `dynunroll` loop recorded while its bound (a table value, no branch in front of it) skips it, then entered with
+        // trips: only the guard of the skip leaves the trace. On 5.4 the program above does not separate the two
+        src: r#"
+local function sum_to(n)
+  local s = 0
+  for i = 1, n do s = s + i end
+  return s
+end
+local N = {}
+for k = 1, 600 do N[k] = (k < 300) and 0 or 7 end
+local a = 0
+for k = 1, 600 do a = a + sum_to(N[k]) + k end
+print(a)
+"#,
+    },
+    Prog {
         name: "s75_oframe",
         small: true,
         // section 75 (`oframe`): the vm-corpus program, also compared with the reference there
@@ -5362,6 +5380,22 @@ local function f(x)
 end
 local s = 0
 for i = 0, 8000 do local _ = function() end s = s + f(i) end
+print(s)
+"#,
+    },
+    Prog {
+        name: "fnroot_vararg_loop",
+        small: true,
+        src: r#"
+-- P-E2: `fnroot_mixed` behind a main loop that aborts on `...` (5.4 records the closure of the program above, and `f` gets no
+-- function root there)
+local function leaf(x) return x + 1 end
+local function f(x)
+  if x % 2 == 0 then return leaf(x) + leaf(x * 2) + leaf(x * 3) + leaf(x * 4) end
+  return leaf(x) + leaf(x - 2) + leaf(x - 3) + leaf(x - 4)
+end
+local s = 0
+for i = 0, 8000 do local _ = ... s = s + f(i) end
 print(s)
 "#,
     },
@@ -18141,6 +18175,30 @@ print("nest float", q)
     },
     // section 191AZ (`sinkside=3`): `awfy/cd` with 12 frames: the recursive voxel walk exits at `dx == 0.0` with a `{x, y}` vector (metatable) sunk, and the side
     // traces (ending at an exit, in a frame link, with `RETF` segments) replay it
+    Prog {
+        name: "z191_ret_pop",
+        small: true,
+        // section 191AZ (`sinkside=3`): a side trace that replays a sunk table and then pops into the caller's loop (a segmented side trace;
+        // returns nothing, so 5.4 pops it too)
+        src: r#"
+local acc = { 0 }
+local function f(k)
+  local j = 0
+  while true do
+    j = j + 1
+    local v = { x = j, y = k }
+    if j >= 20 then
+      for i = 1, 0 do end
+      acc[1] = acc[1] + v.x + v.y
+      return
+    end
+    acc[1] = acc[1] + v.x
+  end
+end
+for k = 1, 3000 do f(k) end
+print(acc[1])
+"#,
+    },
     Prog {
         name: "z191_cd12",
         small: true,
