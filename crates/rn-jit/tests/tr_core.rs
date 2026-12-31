@@ -8569,6 +8569,13 @@ fn h2_newkey_programs() {
         }
         // the heap verifier without GC stress: the program's own collections then leave the old tables black when a young value is stored into them
         jobs.push(Job::new("h2_newkey", trace).env("RUSTYNAIL_GC_VERIFY", "1"));
+        // (5.4 has no black table at an insertion there: the generational collector stepped at every safepoint does)
+        jobs.push(
+            Job::new("h2_newkey", trace)
+                .env("RUSTYNAIL_GC_STRESS", "2")
+                .env("RUSTYNAIL_GC_VERIFY", "1")
+                .env("TR_CORE_GCMODE", "gen"),
+        );
         jobs.push(Job::new("h2_newkey", trace).env("RUSTYNAIL_JIT_STRESS", "stackmove"));
     }
     // controls: the knob off (the old tier 1), on
@@ -12418,11 +12425,20 @@ fn k3_frame_loop_programs() {
                 z.side_installed
             );
         }
-        if trace == "on2" {
+        if trace == "on2" && !cfg!(rustynail_lua54) {
             // (`always` no longer separates the two by more than its margin of 3, so `frame_short_aborts` passed it: here the exits are
             // sampled and the short paths are most of them, 48 side traces against 31 with the abort, of 65 with `sidemin=0`)
             assert!(
                 c.side_installed * 3 >= z.side_installed * 2,
+                "[{trace}] short side paths that reach a callee loop head abort: {} vs {}",
+                c.side_installed,
+                z.side_installed
+            );
+        }
+        // (5.4: `on2` installs the same with the abort; `always` differs, 43 of 39 against 36)
+        if trace == "always" && cfg!(rustynail_lua54) {
+            assert!(
+                c.side_installed >= z.side_installed,
                 "[{trace}] short side paths that reach a callee loop head abort: {} vs {}",
                 c.side_installed,
                 z.side_installed
