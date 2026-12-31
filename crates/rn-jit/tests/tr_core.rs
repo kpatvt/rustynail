@@ -65,6 +65,8 @@ mod s87_progs;
 mod s92_progs;
 #[path = "tr_core/sink_progs.rs"]
 mod sink_progs;
+#[path = "tr_core/surv_progs.rs"]
+mod surv_progs;
 #[path = "tr_core/t5_progs.rs"]
 mod t5_progs;
 #[path = "tr_core/t7_progs.rs"]
@@ -234,6 +236,7 @@ fn find(name: &str) -> &'static Prog {
         .chain(S76_PROGS)
         .chain(S87_PROGS)
         .chain(S92_PROGS.iter().chain(CNT_PROGS))
+        .chain(surv_progs::SURV_PROGS)
         .find(|p| p.name == name)
         .unwrap_or_else(|| panic!("no program {name}"))
 }
@@ -4029,8 +4032,21 @@ fn r2_side_room_programs() {
         j.limits = "siderooms=0".into();
         jobs.push(j);
     }
+    for trace in ["always", "on2"] {
+        jobs.push(Job::new("r2_side_room_coro", trace).limits_s("siderooms=1"));
+    }
     let res = compare(jobs);
     for (j, o) in &res {
+        // a room check that fails is an exit, which gets side traces of its own: without the check (`side_room_check_skip`), or with exits that
+        // promise their children more room than was checked (`side_room_meta_full`), about 6 / 10 are installed instead of 22
+        if j.prog == "r2_side_room_coro" {
+            assert!(
+                o.stats.side_installed >= 16,
+                "[{}] the start room check fails in fresh coroutines: {}",
+                j.trace,
+                o.stats.line()
+            );
+        }
         if j.limits == "siderooms=1"
             && j.trace == "always"
             && j.opts.is_empty()
@@ -6847,7 +6863,7 @@ fn s77_rself_programs() {
 /// Section 77.6 (`sloadhome`): `SLOAD`s that live in their own stack slot (no spill store, reloads and exit restores read the stack): moves and swaps
 /// restored from them at exits, sunk tables built from them, link writebacks, loop-carried slots, XMM homes, a towers-shaped recursion with
 /// register-carrying links; `sloadhome` 3 / 1 / 0, the trace modes with `+verify`, `+wb` (TR3b `SSTORE`s), `+randra`, exit storms, budget 17 and
-/// GC stress 2. Mutants `sloadhome_snap_named`, `sloadhome_slot_reused` (`sloadhome_carry_src`: `r1_regcarry_programs`).
+/// GC stress 2. Mutants `sloadhome_snap_named`, `sloadhome_slot_reused` and `sloadhome_carry_src` (a parent spill slot of a carry entry collides with a home here only).
 #[test]
 fn s77_home_programs() {
     let mut jobs = Vec::new();
@@ -7030,6 +7046,9 @@ fn s83_subtree_programs() {
             // breaks; the copy's path still does: `lzinner_root_store`)
             "recinl=3,nofwd=0",
             "lzinner=1,predl=0,nofwd=0",
+            // the inner entry of an `lzinner` trace is reached inside a running region (`lazy_root` behind the running frame) and an exit
+            // behind it must complete the frames below: visible when lazy pushes clear `kcache` / `callstatus` (`lzinner_root_store`)
+            "sidesub=0,lazypoison=1",
         ] {
             for (opts, budget) in [
                 ("", 0),
@@ -7278,6 +7297,11 @@ fn s93_latent_stale_slot() {
             .opts("+verify -fwd +randra=9")
             .limits_s("peep=0"),
         Job::new("s83_subtree", "always").opts("+verify -fwd +randra=6"),
+        // (later allocations no longer meet it in the two above: this one does, the address printed as an integer; hash seed pinned)
+        Job::new("s83_subtree", "on2")
+            .opts("+verify +randra=14 +exitstorm=3")
+            .limits_s("peep=0")
+            .seed(0),
     ];
     compare(jobs);
 }
@@ -7627,6 +7651,15 @@ fn f2_programs() {
         j.limits = ON.into();
         jobs.push(j);
     }
+    // the checks of two inline forms that the shipped configuration does not reach: `string.byte`'s upper bound is proven by the recorder's
+    // `i <= #s` guard under `pureb` (`byte_inline_len_skip` needs `pureb=0`), and `<` / `<=` of two short strings have a register entry of
+    // their own under `regcall` bit 1 (`strcmpfast_le_as_lt` is in the shared core: `regcall=1`)
+    for trace in ["always", "on2"] {
+        for opts in ["", "+verify"] {
+            jobs.push(Job::new("f2_byte", trace).opts(opts).limits_s("pureb=0"));
+            jobs.push(Job::new("f2_lib", trace).opts(opts).limits_s("regcall=1"));
+        }
+    }
     let res = compare(jobs);
     for (j, o) in &res {
         if j.trace == "always" && j.opts == "+verify" && j.env.is_empty() && j.limits == ON {
@@ -7711,8 +7744,9 @@ fn z167_libpush_programs() {
             && j.env.is_empty()
             && j.limits == "libnopush=1,prunenil=1"
         {
+            // (23 nils; 6 of them are made in the lazy loop snapshots, so 17 without that site, which the old floor of 8 let through)
             assert!(
-                o.stats.prune_nils >= 8,
+                o.stats.prune_nils >= 21,
                 "z167: dead collectable temporaries of the loop state are restored as nil: {}",
                 o.stats.prune_nils
             );
@@ -8533,6 +8567,8 @@ fn h2_newkey_programs() {
                     .env("RUSTYNAIL_GC_VERIFY", "1"),
             );
         }
+        // the heap verifier without GC stress: the program's own collections then leave the old tables black when a young value is stored into them
+        jobs.push(Job::new("h2_newkey", trace).env("RUSTYNAIL_GC_VERIFY", "1"));
         jobs.push(Job::new("h2_newkey", trace).env("RUSTYNAIL_JIT_STRESS", "stackmove"));
     }
     // controls: the knob off (the old tier 1), on
@@ -10813,9 +10849,20 @@ fn cp2_side_room_programs() {
         jobs.push(Job::new("cp2_side_room", trace).budget(17));
         jobs.push(Job::new("cp2_side_room", trace).env("RUSTYNAIL_GC_STRESS", "2"));
         jobs.push(Job::new("cp2_side_room", trace).opts("+emurun +verify"));
+        jobs.push(Job::new("cp2_side_room_coro", trace));
     }
     let res = compare(jobs);
     for (j, o) in &res {
+        // 200 fresh coroutines: the side trace's entry check fails once in each and that entry falls to tier 1 (about 2680 trace entries; a
+        // trace without the check, `side_nroom_skip`, is entered 200 times more)
+        if j.prog == "cp2_side_room_coro" {
+            assert!(
+                (1..2780).contains(&o.stats.entered),
+                "[{}] the kept entry check fails in fresh coroutines: {}",
+                j.trace,
+                o.stats.line()
+            );
+        }
         if j.opts == "+verify" {
             assert!(
                 o.stats.side_installed >= 1,
@@ -12371,6 +12418,16 @@ fn k3_frame_loop_programs() {
                 z.side_installed
             );
         }
+        if trace == "on2" {
+            // (`always` no longer separates the two by more than its margin of 3, so `frame_short_aborts` passed it: here the exits are
+            // sampled and the short paths are most of them, 48 side traces against 31 with the abort, of 65 with `sidemin=0`)
+            assert!(
+                c.side_installed * 3 >= z.side_installed * 2,
+                "[{trace}] short side paths that reach a callee loop head abort: {} vs {}",
+                c.side_installed,
+                z.side_installed
+            );
+        }
         assert!(
             a.side_installed > b.side_installed,
             "[{trace}] fretry=1 installs more side traces than fretry=0: {} vs {}",
@@ -13549,6 +13606,21 @@ fn r1_regcarry_programs() {
                 .limits_s("regcarry=1")
                 .env("RUSTYNAIL_GC_STRESS", "1"),
         );
+    }
+    // the two programs that observe the stack behind the carry path of an exit stub. `on` (the default exit threshold) leaves an exit in the
+    // interpreter for some exits, so the stub's `stale` store is what the program reads (`carry_dense_skip`, `carry_no_stale_flag`); with
+    // `slink=0,dlink=0` a side trace is entered through the stub's carry path and not through its link entry, which is where a tag the stack
+    // lacks is stored (`carry_exit_tag_skip`)
+    for p in ["r1_stale_exit", "r1_demoted_slot"] {
+        for trace in ["on", "on2", "always"] {
+            for lim in [
+                "regcarry=1,carrymin=1,carrylive=0,sidemin=0",
+                "regcarry=1,carrymin=1,carrylive=0,sidemin=0,slink=0,dlink=0",
+            ] {
+                jobs.push(Job::new(p, trace).limits_s(lim));
+                jobs.push(Job::new(p, trace).limits_s(lim).opts("+verify"));
+            }
+        }
     }
     let res = compare(jobs);
     for p in ["r1_nbody_pairs", "r1_live_many"] {
@@ -18941,6 +19013,10 @@ fn t9_innerlink_programs() {
 #[test]
 fn lz_side_entry_programs() {
     let mut jobs = Vec::new();
+    for trace in ["always", "on2"] {
+        // the observation the `kcache` assertion no longer makes: the frames are completed by a later leave before the interpreter gets there
+        jobs.push(Job::new("lz_side_results", trace).limits_s("lazypoison=1"));
+    }
     for p in ["e6_00_lazy_side_entry", "e5_01_method_identity"] {
         for trace in ["always", "on2"] {
             for lim in [
@@ -19614,6 +19690,21 @@ fn s112_levers_programs() {
         }
     }
     assert!(!compare(jobs).is_empty());
+    // the key filter of the forwarding log (`FWD2`) passes over accesses of *other* constant keys only: a field stored and read back, and one
+    // read twice, are still forwarded while recording (`fwd2_same_key_skip` loses both: same output, so the recorder's counts are read)
+    let res = compare(vec![
+        Job::new("s112_fwd_field", "always").env("TR_CORE_VERBOSE", "2")
+    ]);
+    let line = res[0]
+        .1
+        .stderr
+        .lines()
+        .find(|l| l.starts_with("[trace] record-time forwarding:"))
+        .expect("forwarding census");
+    assert!(
+        !line.contains(" 0 loads from stores") && !line.contains(" 0 loads merged"),
+        "{line}"
+    );
 }
 
 /// docs/JIT_TRACE.md section 136G: the recorder's constant memos (field keys, small integers) and the small-keys cover's walk of the `HREFK`
@@ -20489,6 +20580,34 @@ fn g154_array_rec_keeps_phis() {
         assert!(loops >= 1, "{prog} [{lim}]: no loop trace dumped");
         total
     }
+    fn loop_line(prog: &str, lim: &str) -> String {
+        static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "g154-line-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut j = Job::new(prog, "always").env("TR_CORE_DUMP", dir.to_str().unwrap());
+        j.limits = lim.into();
+        let _ = compare(vec![j]);
+        let mut lines = Vec::new();
+        for e in std::fs::read_dir(&dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.extension().is_some_and(|x| x == "txt") {
+                let text = std::fs::read_to_string(&p).unwrap();
+                lines.extend(
+                    text.lines()
+                        .filter(|l| l.starts_with("; loop: "))
+                        .map(str::to_string),
+                );
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!lines.is_empty(), "{prog} [{lim}]: no loop trace dumped");
+        lines.sort();
+        lines.join("\n")
+    }
     let (r0, r1) = (
         phis("g154_phi_read", "ivreduce=0"),
         phis("g154_phi_read", "ivreduce=1"),
@@ -20504,6 +20623,13 @@ fn g154_array_rec_keeps_phis() {
         phis("g154_phi_store", "ivreduce=1"),
     );
     assert_eq!(s0, s1, "the store loop's PHIs: off {s0}, on {s1}");
+    // a body that reads the index itself: the rewrite saves no PHI, so the loop built without it is kept, instruction for instruction
+    // (`ivr_keep_always` keeps the rewritten one, whose body is one instruction shorter)
+    let (u0, u1) = (
+        loop_line("g154_phi_used", "ivreduce=0"),
+        loop_line("g154_phi_used", "ivreduce=1"),
+    );
+    assert_eq!(u0, u1, "the loop that reads its index");
 }
 
 /// Section 154G: the cold NaN path of a `F_NOIDX` float load rebuilds the tag index from the negated one: an array of real NaNs stays in its trace

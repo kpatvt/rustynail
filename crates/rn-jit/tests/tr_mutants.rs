@@ -2433,7 +2433,7 @@ const TABLE: &[Row] = &[
     Row {
         name: "sloadhome_carry_src",
         owner: "S77",
-        dets: &[d("tr_core", "r1_regcarry_programs")],
+        dets: &[d("tr_core", "s77_home_programs")],
     },
     Row {
         name: "t1g_tflat_params_skip",
@@ -2888,7 +2888,7 @@ const TABLE: &[Row] = &[
     Row {
         name: "hkfuse_state_skip",
         owner: "J1",
-        dets: &[d("tr_asm", "random_traces_cover_the_hash_ops"), d("tr_asm", "native_matches_the_reference_peeled_and_rolled")],
+        dets: &[d("tr_asm", "hand_fused_hrefk_hload_needs_one_state")],
     },
     Row {
         name: "hmiss_key64_hi",

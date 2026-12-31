@@ -2980,6 +2980,49 @@ fn hand_fused_hrefk_hload_keeps_both_exits() {
     });
 }
 
+/// J1-1: the fusion needs the two snapshots to describe the same state: with another resume pc on the `HLOAD`'s snapshot than on the `HREFK`'s the pair keeps
+/// its two compares (the cold path would leave through the `HLOAD`'s exit from the `HREFK`'s machine state). Mutant `hkfuse_state_skip`.
+#[test]
+fn hand_fused_hrefk_hload_needs_one_state() {
+    both(|| {
+        let mut b = B::new();
+        // (`B::snap` numbers the resume pcs: the three snapshots differ in them)
+        let s0 = b.snap(0, &[]);
+        let sa = b.snap(0, &[]);
+        let sb = b.snap(0, &[]);
+        let t = b.sload(0, Ty::Tab, s0);
+        let node = b.ins(TOp::Fload, Ty::P64, 0, t, Field::Node as Ref, 0);
+        let kc = b.ir.konst(KVal::Ptr(0x1_0000_1000, PtrKind::Raw));
+        let hr = b.ins(TOp::Hrefk, Ty::P64, F_GUARD, node, kc, guard_aux(sa, 0));
+        b.ins(TOp::Hload, Ty::Int, F_GUARD, hr, NOREF, guard_aux(sb, 1));
+        b.budget(1000, s0);
+        let mut m = model_ints(&[]);
+        m.slots.push(Val {
+            t: Ty::Tab,
+            bits: 1,
+        });
+        m.tables[0].lsizenode = 2;
+        m.tables[0].nodes.insert(
+            0,
+            interp::MNode {
+                key: 0x1_0000_1000,
+                val: Val::int(5),
+                next: 0,
+                int: false,
+            },
+        );
+        let mut w = World::new(&m);
+        w.load(&m);
+        w.setup_ci(0);
+        w.set_cnt(0);
+        let (_, _, _, a) = exec(&b.ir, &mut w, |e| e.hk_fuse = true);
+        assert_eq!(
+            a.hk_fused, 0,
+            "an HREFK+HLOAD pair with two different states was fused"
+        );
+    });
+}
+
 /// J1-2: an exit that materialises a sunk table is restored by its inline stub when `sink_stub` is on: the stub counts the exit, stores
 /// the snapshot's slots and the budget, saves the registers the table's fields read into the exit area and calls the materialising helper
 /// (test double), then jumps to the landing label; without the knob the generic stub goes through the exit handler. A failing helper makes

@@ -496,7 +496,8 @@ print(table.concat(out, "\n"))
         small: false,
         src: r#"
 -- section 154G: a float array of real NaNs: every load takes the cold NaN path (the tag compare at an index rebuilt from the negated one) and carries on
-local nan = 0 / 0
+-- (the path is taken by NaNs whose high half is all ones, the half of the empty-slot pattern: `0 / 0` no longer is one)
+local nan = string.unpack("<d", "\1\0\0\0\255\255\255\255")
 local t = {}
 for i = 1, 40 do t[i] = nan end
 t[1] = 1.5
