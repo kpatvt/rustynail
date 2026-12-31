@@ -19,7 +19,25 @@ enabled by default on x86-64 Linux; other targets build the interpreter only.
 - **Sandboxing**: memory limits, uncatchable instruction budgets, text-only loading, and library selection.
 - **Data-oriented LuaJIT extensions** (no FFI): `table.new`, `table.clear`, `string.buffer`, and a `jit` table.
 
+## Download
+
+Prebuilt x86-64 Linux binaries for Lua 5.5 and 5.4 (`rnlua`, `rnluac`, and the C API library with its headers) are
+attached to each [release](https://github.com/kpatvt/rustynail/releases). Check them against `SHA256SUMS`. Other targets
+build from source (see [Building](#building)).
+
+## What's new in 0.1.2
+
+- **Fixed:** a use-after-free in the trace recorder on the Lua 5.4 build, and two JIT crashes
+  in compiled code (one on the inline `string.sub` path).
+- **More library calls compile** instead of interrupting the surrounding trace: `table.concat(t)`, `string.gsub` with a
+  replacement string, `string.match` with several captures, and more `string.format` and `string.char` forms.
+- **Faster Lua 5.4:** table appends, `#t`, generic `for` loops, float loops, table constructors and some returns now use
+  fast paths that only the 5.5 build had. 5.4 still runs more instructions than 5.5 on some programs.
+
 ## Performance
+
+The tables below were measured before the 0.1.2 changes and have not been re-run; on the 323-program set 0.1.2 executes
+about the same number of instructions on 5.5, with gains mainly in string-heavy programs.
 
 Wall-time ratios measured on `x86-64` Linux against
 **PUC-Rio Lua 5.5.1** and **LuaJIT 2.1.1795877850** (5-run interleaved, CPU-pinned medians). Lower ratios mean
@@ -255,9 +273,8 @@ scripts/ci-local.sh [--full]                       # local CI gate
 ```
 
 Some tests intentionally allocate heavily; run long suites under a memory limit (e.g.
-`systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 cargo test ...`). CI (`.github/workflows/ci.yml`)
-covers rustfmt, clippy, rustdoc, `cargo deny`, both official suites, ASan, Miri subset, fuzz smoke tests, and release
-builds.
+`systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 cargo test ...`). `scripts/ci-local.sh --full` also
+runs ASan, a Miri subset, fuzz smoke tests and release builds. GitHub Actions is turned off for this repository.
 
 ## Safety
 
