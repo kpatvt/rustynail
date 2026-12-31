@@ -3120,12 +3120,11 @@ fn iterations_are_counted_under_verify() {
     assert!(r.iterations > 1000, "iterations {}", r.iterations);
 }
 
-/// 9.5: `fetches(off) == fetches(run) + Stats::insns(run)` for every program, every budget, trace modes and options.
+/// The count-identity matrix of `progs`: `fetches(off) == fetches(run) + Stats::insns(run)` in every job.
 #[cfg(feature = "t15_oracle")]
-#[test]
-fn instruction_count_identity() {
+fn check_count_identity(progs: Vec<&'static Prog>) {
     let mut jobs = Vec::new();
-    for p in selected(false) {
+    for p in progs {
         for b in [None, Some(3), Some(17), Some(200)] {
             for (t, o) in [
                 ("always", ""),
@@ -3165,6 +3164,23 @@ fn instruction_count_identity() {
         bad.len(),
         bad.join("\n")
     );
+}
+
+/// 9.5: `fetches(off) == fetches(run) + Stats::insns(run)` for every program, every budget, trace modes and options.
+#[cfg(feature = "t15_oracle")]
+#[test]
+fn instruction_count_identity() {
+    check_count_identity(selected(false));
+}
+
+/// The generic `for` over a Lua closure iterator alone (BUNDLE-Q: the unfetched `TFORLOOP` is charged at the iterator's return,
+/// mutant `tfor_lua_ret_cost_skip`), so the mutant runner does not depend on the whole `instruction_count_identity` matrix.
+#[cfg(feature = "t15_oracle")]
+#[test]
+fn tfor_lua_iterator_keeps_the_count_identity() {
+    let progs: Vec<_> = PROGS.iter().filter(|p| p.name == "tfor_closure").collect();
+    assert_eq!(progs.len(), 1);
+    check_count_identity(progs);
 }
 
 /// Q5: the interpreter takes over from a trace exit that starts a side recording at a tier-1 label: tier 1 would give the

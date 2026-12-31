@@ -1007,7 +1007,7 @@ const TABLE: &[Row] = &[
     Row {
         name: "tfor_lua_ret_cost_skip",
         owner: "Q",
-        dets: &[dl("tr_core", "instruction_count_identity")],
+        dets: &[dl("tr_core", "tfor_lua_iterator_keeps_the_count_identity")],
     },
     Row {
         name: "concat_key_traced",
