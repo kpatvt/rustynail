@@ -47,9 +47,9 @@ float_fn!(math_exp, f64::exp);
 float_fn!(math_deg, |x| x * (180.0 / PI));
 float_fn!(math_rad, |x| x * (PI / 180.0));
 #[cfg(rustynail_lua54)]
-float_fn!(math_cosh, f64::cosh);
+float_fn!(math_cosh, crate::io_ffi::cosh);
 #[cfg(rustynail_lua54)]
-float_fn!(math_sinh, f64::sinh);
+float_fn!(math_sinh, crate::io_ffi::sinh);
 #[cfg(rustynail_lua54)]
 float_fn!(math_tanh, f64::tanh);
 #[cfg(rustynail_lua54)]

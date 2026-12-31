@@ -24,6 +24,42 @@ extern "C" {
     fn clock() -> libc::clock_t;
 }
 
+// `cosh` / `sinh` (the 5.4 `math` library) pinned to the first x86-64 glibc symbol version: glibc 2.44 added new versions, and a
+// binary linked against those does not load on older systems.
+#[cfg(rustynail_lua54)]
+extern "C" {
+    #[cfg_attr(
+        all(target_arch = "x86_64", target_env = "gnu"),
+        link_name = "cosh@GLIBC_2.2.5"
+    )]
+    #[cfg_attr(
+        not(all(target_arch = "x86_64", target_env = "gnu")),
+        link_name = "cosh"
+    )]
+    fn c_cosh(x: f64) -> f64;
+    #[cfg_attr(
+        all(target_arch = "x86_64", target_env = "gnu"),
+        link_name = "sinh@GLIBC_2.2.5"
+    )]
+    #[cfg_attr(
+        not(all(target_arch = "x86_64", target_env = "gnu")),
+        link_name = "sinh"
+    )]
+    fn c_sinh(x: f64) -> f64;
+}
+
+#[cfg(rustynail_lua54)]
+pub fn cosh(x: f64) -> f64 {
+    // SAFETY: a libm function of one double, no preconditions.
+    unsafe { c_cosh(x) }
+}
+
+#[cfg(rustynail_lua54)]
+pub fn sinh(x: f64) -> f64 {
+    // SAFETY: as `cosh`.
+    unsafe { c_sinh(x) }
+}
+
 /// A C `FILE*`. See the module docs for the validity protocol.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CFile(pub *mut FILE);
