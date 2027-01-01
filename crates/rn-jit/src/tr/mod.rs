@@ -3647,6 +3647,8 @@ fn pipeline_inner(st: &mut State, act: &Active, rec: Recorded) -> Result<(), Pip
         generic_only: emuverify,
         count_iterations: opts.verify,
         budget_reg: vbreg,
+        // SAFETY: the per-state data is live while a trace of the state is compiled; read-only.
+        exact_count: unsafe { (*crate::rt::data_ptr(st)).exact_count() },
         exit_cells: 0,
         side: side_env,
         entry_tags: if act.prelude {

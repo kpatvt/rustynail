@@ -987,6 +987,7 @@ pub fn emit_wrapper_and_body(
     interrupt_addr: u64,
     iter_slot_m: Option<M>,
     lcf_tag: u8,
+    exact: bool,
 ) {
     let fn_label = alloc_label();
     let bail_label = alloc_label();
@@ -1159,7 +1160,9 @@ pub fn emit_wrapper_and_body(
 
     // ---- 3. Success! Commit budget, result value, ci.savedpc, and return to interpreter ----
     // (the outermost `RETURN` is executed by the interpreter, which counts it)
-    out.push(Op::Add(5, Src::Imm(1)));
+    if exact {
+        out.push(Op::Add(5, Src::Imm(1)));
+    }
     out.push(Op::St {
         w: W::B4,
         m: M {
@@ -1212,6 +1215,14 @@ pub fn emit_wrapper_and_body(
     // ---- 4. Native recursive subroutine body (jumped over by fallback path) ----
     out.push(Op::Pad(16));
     out.push(Op::Bind(fn_label));
+    if !exact {
+        // Single budget charge per call / tailcall entry.
+        out.push(Op::SubJl {
+            d: 5,
+            imm: 4,
+            to: bail_label,
+        });
+    }
     let n = plan.ops.len();
     let mut pc_labels: Vec<Option<L>> = vec![None; n];
     // Pre-allocate labels for jump targets.
@@ -1235,7 +1246,7 @@ pub fn emit_wrapper_and_body(
         }
         // The budget: the exact count of the block that starts here (every path to a call charges before it, so the recursion is
         // bounded by the budget).
-        if plan.charge[pc] != 0 {
+        if exact && plan.charge[pc] != 0 {
             out.push(Op::SubJl {
                 d: 5,
                 imm: plan.charge[pc] as i32,

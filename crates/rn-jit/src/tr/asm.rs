@@ -193,6 +193,8 @@ pub struct AsmEnv {
     /// `Br Lt r, n; Sub r, n`, every exit stores it back (`ExitMeta::vb = Loc::G(r)`, see [`AsmEnv::vb`]). `None`:
     /// the memory form (`ExitMeta::vb = Loc::None`).
     pub budget_reg: Option<u8>,
+    /// Natively run paths count exactly (`JitData::exact_count`).
+    pub exact_count: bool,
     /// F2a (TR8): base address of the exit cells (`ExitMeta::cells`, one word per snapshot). Nonzero: the inline stub of
     /// every frameless snapshot continues through its cell (`Mov V7, &cell[k]; Ld V7, [V7]; JmpR V7`) instead of an
     /// embedded tier-1 address; `0`: the embedded address (tests, prototype shape).
@@ -623,6 +625,7 @@ impl Default for AsmEnv {
             generic_only: false,
             count_iterations: false,
             budget_reg: None,
+            exact_count: false,
             exit_cells: 0,
             exit_rcells: 0,
             side: None,
@@ -5829,6 +5832,7 @@ pub(crate) fn assemble_dl_in(
             env.interrupt,
             iter_slot_m,
             lcf_tag,
+            env.exact_count,
         );
         for op in ops {
             match op {
@@ -5848,6 +5852,7 @@ pub(crate) fn assemble_dl_in(
             env.poll_off,
             env.interrupt,
             iter_slot_m,
+            env.exact_count,
         );
         for op in ops {
             match op {

@@ -23854,7 +23854,9 @@ Test `crates/rn-cli/tests/jit_regress.rs` (through `rnlua`: the in-process harne
 ## Count identity of the code that runs outside tier 1 and the trace ops
 
 `fetches + Stats::insns` must equal the interpreter's fetch count (3.7). Three native paths are not tier 1 or recorded ops and each
-charges its own exact count:
+charges its own exact count. `pure_rec` and `outer_simd` do so only under `JitData::exact_count` (a count budget set by a test, or the
+`t15_oracle` build): the checks cost up to 13% of the instructions of a recursive program. Otherwise they charge a flat estimate (4 per
+native call; `7 * (10 K + 16)` per batch of seven pixels), so `Stats::insns` is approximate for them:
 
 - `pure_loop` (`tr/pure_loop.rs`): `rem` iterations times the fetches per iteration (the body without `MMBIN*`, plus the `FORLOOP`).
   A count budget that does not hold all of them leaves the loop to tier 1 and the traces.

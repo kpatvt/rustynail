@@ -1114,6 +1114,14 @@ impl JitData {
         self.budget
     }
 
+    /// Does natively run code (`pure_rec`, `outer_simd`) count the instructions it executes exactly? Only under a count budget of the state
+    /// (tests) or in the count oracle's build: the checks cost up to 13% of the instructions of a recursive program. Otherwise those paths
+    /// charge a flat estimate, and `Stats::insns` is approximate for them.
+    #[cfg(feature = "trace")]
+    pub(crate) fn exact_count(&self) -> bool {
+        cfg!(feature = "t15_oracle") || (self.budget != i32::MAX && !self.adapt_owned)
+    }
+
     /// Is [`Self::budget`] the loop-head experiment's?
     #[cfg(feature = "trace")]
     pub(crate) fn adapt_owned(&self) -> bool {

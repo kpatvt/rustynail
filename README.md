@@ -30,8 +30,8 @@ build from source (see [Building](#building)).
 - **More library calls compile:** `table.unpack` with a range, `string.find` with captures, and `table.concat` with a
   separator on tables of up to four elements.
 - **Faster small loops** that allocate, append to a table or read its length.
-- **Fixed:** compiled code under-counted executed instructions in `jit` statistics. Instruction limits set by an embedder
-  were not affected.
+- **Fixed:** natively run numeric loops were left out of the executed-instruction count in `jit` statistics. Instruction
+  limits set by an embedder were not affected.
 
 ## Performance
 
