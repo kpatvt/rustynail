@@ -25,14 +25,13 @@ Prebuilt x86-64 Linux binaries for Lua 5.5 and 5.4 (`rnlua`, `rnluac`, and the C
 attached to each [release](https://github.com/kpatvt/rustynail/releases). Check them against `SHA256SUMS`. Other targets
 build from source (see [Building](#building)).
 
-## What's new in 0.1.2
+## What's new in 0.1.3
 
-- **Fixed:** a use-after-free in the trace recorder on the Lua 5.4 build, and two JIT crashes
-  in compiled code (one on the inline `string.sub` path).
-- **More library calls compile** instead of interrupting the surrounding trace: `table.concat(t)`, `string.gsub` with a
-  replacement string, `string.match` with several captures, and more `string.format` and `string.char` forms.
-- **Faster Lua 5.4:** table appends, `#t`, generic `for` loops, float loops, table constructors and some returns now use
-  fast paths that only the 5.5 build had. 5.4 still runs more instructions than 5.5 on some programs.
+- **More library calls compile:** `table.unpack` with a range, `string.find` with captures, and `table.concat` with a
+  separator on tables of up to four elements.
+- **Faster small loops** that allocate, append to a table or read its length.
+- **Fixed:** compiled code under-counted executed instructions in `jit` statistics. Instruction limits set by an embedder
+  were not affected.
 
 ## Performance
 
