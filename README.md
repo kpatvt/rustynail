@@ -35,8 +35,8 @@ build from source (see [Building](#building)).
 
 ## Performance
 
-Wall-time ratios of the 0.1.2 release binaries on `x86-64` Linux against **PUC-Rio Lua 5.5.1** and
-**LuaJIT 2.1.1795877850**, measured on 2026-12-30 (5 interleaved runs, pinned to one CPU). Lower ratios mean `rnlua` is
+Wall-time ratios of the 0.1.3 release binaries on `x86-64` Linux against **PUC-Rio Lua 5.5.1** and
+**LuaJIT 2.1.1795877850**, measured on 2027-01-01 (5 interleaved runs, pinned to one CPU). Lower ratios mean `rnlua` is
 faster (`< 1.00x` beats the baseline). These are from one desktop machine; programs that run for a few milliseconds are
 the noisiest.
 
@@ -44,86 +44,88 @@ the noisiest.
 
 | Comparison | Wall-time ratio (geomean) | Wins |
 |---|---:|---:|
-| `rnlua` (PGO) vs LuaJIT 2.1 (`n=284` exact output) | **0.73x** (1.36x faster) | **189/284 (66.5%)** |
-| `rnlua` (PGO) vs LuaJIT 2.1 (`n=296` exact/numeric match) | **0.74x** (1.36x faster) | 196/296 (66.2%) |
-| `rnlua` (PGO) vs LuaJIT 2.1 (`n=303` all passing) | **0.74x** (1.36x faster) | 201/303 (66.3%) |
-| `rnlua` (PGO) vs PUC-Rio Lua 5.5 (`n=323`) | **0.14x** (7.04x faster) | **317/323 (98.1%)** |
+| `rnlua` (PGO) vs LuaJIT 2.1 (`n=284` exact output) | **0.72x** (1.40x faster) | **193/284 (68.0%)** |
+| `rnlua` (PGO) vs LuaJIT 2.1 (`n=296` exact/numeric match) | **0.72x** (1.39x faster) | 200/296 (67.6%) |
+| `rnlua` (PGO) vs LuaJIT 2.1 (`n=303` all passing) | **0.72x** (1.39x faster) | 204/303 (67.3%) |
+| `rnlua` (PGO) vs PUC-Rio Lua 5.5 (`n=323`) | **0.14x** (7.25x faster) | **317/323 (98.1%)** |
 
 Distribution across the 284 exact-output programs vs LuaJIT 2.1:
-`< 1.00x`: **189**, `1.00-1.10x`: **36**, `1.10-1.25x`: **22**, `1.25-1.50x`: **31**, `>= 1.50x`: **6**.
-All six programs `>= 1.50x` run for 2-4 ms (`lib_const/rep_sep_const` `1.68x`, `lib/fmt_s` `1.68x`, `startup/ten_ms`
-`1.66x`, `micro/tower_moves` `1.62x`, `micro/tailcall` `1.62x`, `lib_const/rep_const` `1.51x`); the largest among longer
-programs is `apps/raytrace` (`1.47x`, `14.7 ms` vs `10.0 ms`). All 323 programs print the same output as PUC Lua 5.5.
+`< 1.00x`: **193**, `1.00-1.10x`: **33**, `1.10-1.25x`: **33**, `1.25-1.50x`: **19**, `>= 1.50x`: **6**.
+All six programs `>= 1.50x` run for 2-6 ms (`lib_const/reverse_const` `1.96x`, `micro/tower_moves` `1.84x`,
+`lib_const/rep_sep_const` `1.78x`, `lib/fmt_s` `1.68x`, `lib_const/upper_const` `1.68x`, `lib_const/rep_const`
+`1.67x`), where timing noise is largest; the largest among programs of 10 ms or more are `lib/byte` (`1.47x`) and
+`apps/raytrace` (`1.42x`, `14.5 ms` vs `10.2 ms`). All 323 programs print the same output as PUC Lua 5.5.
 
 #### By benchmark set (PGO, wall-time geomean)
 
 | Set | vs LuaJIT 2.1 (exact output) | vs PUC Lua 5.5 |
 |---|---:|---:|
 | `apps` | 0.82x (`n=5`) | 0.39x (2.56x faster, `n=5`) |
-| `awfy` | 0.76x (`n=14`) | 0.21x (4.76x faster, `n=14`) |
-| `corpus` | 0.70x (`n=16`) | 0.28x (3.57x faster, `n=18`) |
-| `corpus2/dev` | 0.82x (`n=18`) | 0.30x (3.33x faster, `n=19`) |
-| `corpus2/heldout` | 0.87x (`n=13`) | 0.30x (3.33x faster, `n=13`) |
-| `jit-oracle` | 0.91x (`n=5`) | 0.16x (6.25x faster, `n=17`) |
+| `awfy` | 0.84x (`n=14`) | 0.22x (4.55x faster, `n=14`) |
+| `corpus` | 0.70x (`n=16`) | 0.29x (3.45x faster, `n=18`) |
+| `corpus2/dev` | 0.80x (`n=18`) | 0.30x (3.33x faster, `n=19`) |
+| `corpus2/heldout` | 0.86x (`n=13`) | 0.30x (3.33x faster, `n=13`) |
+| `jit-oracle` | 0.93x (`n=5`) | 0.16x (6.25x faster, `n=17`) |
 | `jit-trace` | 0.74x (`n=27`) | 0.06x (16.67x faster, `n=29`) |
-| `lib` | 0.62x (`n=91`) | 0.16x (6.25x faster, `n=95`) |
-| `lib_const` | 0.91x (`n=26`) | 0.04x (25.00x faster, `n=28`) |
-| `micro` | 1.03x (`n=31`) | 0.07x (14.29x faster, `n=39`) |
-| `po` | 0.23x (`n=5`) | 0.21x (4.76x faster, `n=6`) |
-| `programs` | 0.58x (`n=22`) | 0.15x (6.67x faster, `n=25`) |
-| `real` | 0.84x (`n=5`) | 0.34x (2.94x faster, `n=5`) |
-| `startup` | 1.06x (`n=5`) | 0.94x (1.06x faster, `n=5`) |
-| `train` | 1.03x (`n=1`) | 0.24x (4.17x faster, `n=5`) |
+| `lib` | 0.60x (`n=91`) | 0.15x (6.67x faster, `n=95`) |
+| `lib_const` | 0.88x (`n=26`) | 0.04x (25.00x faster, `n=28`) |
+| `micro` | 0.97x (`n=31`) | 0.07x (14.29x faster, `n=39`) |
+| `po` | 0.23x (`n=5`) | 0.20x (5.00x faster, `n=6`) |
+| `programs` | 0.56x (`n=22`) | 0.14x (7.14x faster, `n=25`) |
+| `real` | 0.84x (`n=5`) | 0.35x (2.86x faster, `n=5`) |
+| `startup` | 1.10x (`n=5`) | 1.07x (`n=5`) |
+| `train` | 1.18x (`n=1`) | 0.29x (3.45x faster, `n=5`) |
 
 ### `bench/clx` suite (23 programs, fastest of 5 runs)
 
 | Build | vs LuaJIT 2.1 (geomean) | Wins vs LJ | vs PUC Lua 5.5 (geomean) |
 |---|---:|---:|---:|
-| `rnlua` (PGO, JIT on) | **0.59x** (1.68x faster) | 22/23 | **0.15x** (6.71x faster) |
-| `rnlua` (plain release, JIT on) | **0.62x** (1.61x faster) | 21/23 | **0.16x** (6.45x faster) |
-| `rnlua` (interpreter only, JIT off) | 3.32x | 4/23 | **0.83x** (1.20x faster) |
+| `rnlua` (PGO, JIT on) | **0.62x** (1.61x faster) | 20/23 | **0.15x** (6.54x faster) |
+| `rnlua` (plain release, JIT on) | **0.66x** (1.53x faster) | 20/23 | **0.16x** (6.21x faster) |
+| `rnlua` (interpreter only, JIT off) | 3.35x | 3/23 | **0.82x** (1.22x faster) |
 
-- Enabling the JIT delivers a **5.35x** wall-time speedup over the interpreter on `bench/clx` (plain release).
-- The one program slower than LuaJIT 2.1 with the PGO build is `ray` (`1.16x`, strict IEEE-754).
-- LuaJIT's own time on `life` varies widely between runs (about 14-57 ms); the fastest run is used.
+- Enabling the JIT delivers a **5.11x** wall-time speedup over the interpreter on `bench/clx` (plain release).
+- Slower than LuaJIT 2.1 with the PGO build: `arraysum` (`1.19x`), `ray` (`1.17x`, strict IEEE-754) and
+  `knucleotide` (`1.08x`). Run-to-run variation on this machine is large enough to move `arraysum` either side of `1.00x`.
+- LuaJIT's own time on `life` varies widely between runs (about 18-39 ms); the fastest run is used.
 
 ### Per-program wall-time ratios (`bench/clx`, PGO)
 
 | Program | `rnlua` (ms) | `rnlua` / LuaJIT 2.1 | PUC Lua 5.5 / `rnlua` |
 |---|---:|---:|---:|
-| `3ddist` | 19.60 | 0.70x | 11.31x |
-| `ackermann` | 14.84 | 0.67x | 6.66x |
-| `arraysum` | 21.43 | 0.83x | 5.14x |
-| `binarytrees` | 58.45 | 0.70x | 3.72x |
-| `bubble` | 3.36 | 0.56x | 46.92x |
-| `canada` | 30.55 | 0.60x | 4.05x |
-| `coro` | 68.09 | 0.42x | 4.96x |
-| `fannkuchredux` | 227.35 | 0.70x | 5.51x |
-| `fasta` | 41.05 | 0.97x | 3.66x |
-| `fib` | 18.76 | 0.76x | 10.56x |
-| `hashtable` | 141.62 | 0.86x | 3.55x |
-| `json` | 90.17 | 0.11x | 1.79x |
-| `knucleotide` | 35.06 | 0.96x | 1.57x |
-| `life` | 11.35 | 0.76x | 16.33x |
-| `mandelbrot` | 7.24 | 0.38x | 16.55x |
-| `nbody` | 7.68 | 0.79x | 14.51x |
-| `pi` | 10.26 | 0.11x | 21.17x |
-| `ray` | 14.14 | 1.16x | 16.99x |
-| `realworld` | 175.78 | 0.82x | 2.42x |
-| `regexdna` | 13.99 | 0.47x | 2.50x |
-| `sieve` | 22.39 | 0.45x | 6.40x |
-| `skynet` | 81.76 | 0.75x | 2.82x |
-| `spectralnorm` | 9.11 | 0.91x | 24.85x |
+| `3ddist` | 19.86 | 0.70x | 11.28x |
+| `ackermann` | 15.27 | 0.67x | 6.53x |
+| `arraysum` | 49.59 | 1.19x | 3.43x |
+| `binarytrees` | 59.50 | 0.64x | 3.77x |
+| `bubble` | 3.34 | 0.56x | 47.71x |
+| `canada` | 33.29 | 0.66x | 3.58x |
+| `coro` | 67.09 | 0.84x | 5.07x |
+| `fannkuchredux` | 227.38 | 0.70x | 5.51x |
+| `fasta` | 41.59 | 0.98x | 3.62x |
+| `fib` | 19.61 | 0.81x | 10.11x |
+| `hashtable` | 118.18 | 0.79x | 3.66x |
+| `json` | 95.25 | 0.10x | 1.74x |
+| `knucleotide` | 34.78 | 1.08x | 1.56x |
+| `life` | 11.35 | 0.65x | 16.64x |
+| `mandelbrot` | 8.20 | 0.41x | 14.75x |
+| `nbody` | 7.79 | 0.78x | 14.38x |
+| `pi` | 10.75 | 0.11x | 19.40x |
+| `ray` | 14.34 | 1.17x | 16.88x |
+| `realworld` | 160.48 | 0.78x | 2.64x |
+| `regexdna` | 13.47 | 0.46x | 2.56x |
+| `sieve` | 22.48 | 0.47x | 6.38x |
+| `skynet` | 80.74 | 0.86x | 2.86x |
+| `spectralnorm` | 8.88 | 0.85x | 24.57x |
 
 ### Startup time (empty script, median of 101 runs)
 
 | Engine | Wall time |
 |---|---:|
-| `rnlua` (PGO) | 0.83 ms |
-| `rnlua` (plain) | 0.86 ms |
-| `rnlua` (JIT off) | 1.00 ms (includes `env`) |
-| LuaJIT 2.1 | 0.78 ms |
-| PUC-Rio Lua 5.5 | 0.72 ms |
+| `rnlua` (PGO) | 0.97 ms |
+| `rnlua` (plain) | 0.96 ms |
+| `rnlua` (JIT off) | 1.17 ms (includes `env`) |
+| LuaJIT 2.1 | 0.85 ms |
+| PUC-Rio Lua 5.5 | 0.77 ms |
 
 ## Status & Correctness
 
