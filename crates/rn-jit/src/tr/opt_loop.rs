@@ -480,6 +480,38 @@ pub static HDRBAR_REMEMBERED: std::sync::atomic::AtomicU64 = std::sync::atomic::
 /// Section 131B.2 (`hdrbar` bit 4): the longest recorded iteration (IR instructions) whose peel across barriers is built: a longer one doubles
 /// a large body for a loop that is rarely entered often enough to pay for it (raytrace's lights loop root: 518 instructions, 34 entries).
 pub const HDRBAR_PEEL_MAX: usize = 400;
+
+/// Section 221 (`hdrbar` bit 5): a recorded iteration of at most this many IR instructions keeps its peel across barriers whatever its body reuses:
+/// in a tight loop the fixed work of the rolled layout (poll, budget, the entry loads and their type checks) and the allocations that only the
+/// peeled layout sinks matter more than the reuse count (`micro/newtable` 9.5x, `lib/len_tbl` 1.6x fewer instructions).
+pub const HDRBAR_SMALL: usize = 48;
+
+/// Section 221 (`hdrbar` bit 5): may the bit keep a peel of this recording at all? Not one with presized insertions (the peel's copy drops the
+/// notes: a loop that fills a fresh table field by field would rehash it at every insertion), and not one of a head whose trace was flushed
+/// before (its types do not hold still: the rolled root grows side traces from its type guards, a peeled one is flushed again).
+fn hdrbar_may(rec: &Recorded, opts: &TraceOpts) -> bool {
+    opts.hdrbar & 32 != 0
+        // (MUTANT `hdrbar_small_presize`: presized insertions do not stop the exemption)
+        && (rec.ir.presize.is_empty() || mutants::active("hdrbar_small_presize"))
+        // (MUTANT `hdrbar_small_reflush`: a flushed head is exempted again)
+        && (!opts.reflushed || mutants::active("hdrbar_small_reflush"))
+}
+
+/// Section 221 (`hdrbar` bit 5): is the recorded iteration small enough to keep its peel without asking the worth rule? A loop over a `gmatch`
+/// iterator is not: it runs a few times per entry (the words of one line), so the pre-roll is what runs.
+fn hdrbar_small(rec: &Recorded, opts: &TraceOpts) -> bool {
+    hdrbar_may(rec, opts)
+        && rec.ir.ins.len() <= HDRBAR_SMALL
+        // (MUTANT `hdrbar_small_never`: the exemption is inert)
+        && !mutants::active("hdrbar_small_never")
+        // (MUTANT `hdrbar_small_gmatch`: a `gmatch` loop is exempted like any other)
+        && (mutants::active("hdrbar_small_gmatch")
+            || !rec
+                .ir
+                .ins
+                .iter()
+                .any(|i| i.op == TOp::Lib && i.aux & 0xFF == super::ir::lib::GMATCH))
+}
 /// Section 131B.2: the log entries [`predict_reuse`] looks back over per load (a bound on the walk; the optimiser's own lookup has none).
 const PREDICT_SCAN: usize = 32;
 thread_local! {
@@ -3408,6 +3440,7 @@ fn transform(
         && !mutants::active("hdrbar_predict_never")
         // (MUTANT `hdrbar_worth_any`: no peel is declined, before or after it is built)
         && !mutants::active("hdrbar_worth_any")
+        && !hdrbar_small(rec, opts)
     {
         let n = rec.ir.ins.len();
         let why = if opts.nopeel {
@@ -3488,6 +3521,7 @@ fn transform(
         if peel
             && opts.hdrbar & 8 != 0
             && reused * 10 < rec.ir.ins.len()
+            && !hdrbar_small(rec, opts)
             && !mutants::active("hdrbar_worth_any")
         {
             HDRBAR_DECLINED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -4081,7 +4115,10 @@ fn peel_loop_in<'a>(
             })
             .count();
         let reused = hoisted + em.stats.forwarded + em.stats.load_cse;
-        if reused * 10 < rec.ir.ins.len() && !mutants::active("hdrbar_worth_any") {
+        if reused * 10 < rec.ir.ins.len()
+            && !hdrbar_small(rec, opts)
+            && !mutants::active("hdrbar_worth_any")
+        {
             HDRBAR_DECLINED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             DECLINED.with(|c| c.set(true));
             return up(format!(

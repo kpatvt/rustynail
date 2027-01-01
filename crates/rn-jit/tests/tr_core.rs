@@ -5308,6 +5308,35 @@ fn s124b_hdrbar_worth() {
     }
 }
 
+/// Section 221 (`hdrbar` bit 5, default 57): a small loop keeps its peel across barriers (`s221_small`), which `hdrbar=25` declines; a small
+/// `gmatch` loop is declined as before (`s221_gmatch`), and so is the re-recording of a head that was flushed (`s221_reflush`). The trace
+/// modes, `+verify`, exit storms. Mutants `hdrbar_small_never`, `hdrbar_small_gmatch`, `hdrbar_small_reflush`.
+#[test]
+fn s221_hdrbar_smallpeel() {
+    let mut jobs = Vec::new();
+    for p in ["s221_small", "s221_gmatch", "s221_reflush"] {
+        for trace in ["on2", "always"] {
+            jobs.push(Job::new(p, trace));
+            jobs.push(Job::new(p, trace).opts("+verify"));
+            jobs.push(Job::new(p, trace).opts("+exitstorm=3"));
+        }
+        jobs.push(Job::new(p, "on2").limits_s("hdrbar=25"));
+    }
+    let outs = compare(jobs);
+    for (j, o) in &outs {
+        if !j.opts.is_empty() {
+            continue;
+        }
+        let kept = j.prog == "s221_small";
+        if kept && j.limits.is_empty() {
+            assert_eq!(o.stats.hdrbar_declined, 0, "{}: a peel declined", j.tag());
+            assert!(o.stats.peeled > 0, "{}: nothing peeled", j.tag());
+        } else {
+            assert!(o.stats.hdrbar_declined > 0, "{}: no peel declined", j.tag());
+        }
+    }
+}
+
 /// Section 131B.2 (`hdrbar` bit 4, default 25): peels across barriers that the prediction declines are not built, and a head whose peel was
 /// declined does not build it again when it records again (`s131b_hdrbar`: two loops re-recorded after a type change, a long body, a peel that
 /// is worth it); `hdrbar=9` builds every one. The trace modes, `+verify`, exit storms, GC stress 2. Mutants `hdrbar_predict_never`,
@@ -5317,6 +5346,8 @@ fn s131b_hdrbar_predict() {
     let mut jobs = Vec::new();
     for trace in ["on2", "always"] {
         jobs.push(Job::new("s131b_hdrbar", trace));
+        // (section 221: the default keeps the peel of the small loops; the counters are those of the rule without bit 5)
+        jobs.push(Job::new("s131b_hdrbar", trace).limits_s("hdrbar=25"));
         jobs.push(Job::new("s131b_hdrbar", trace).opts("+verify"));
         jobs.push(Job::new("s131b_hdrbar", trace).opts("+exitstorm=3"));
         jobs.push(Job::new("s131b_hdrbar", trace).limits_s("hdrbar=9"));
@@ -5324,7 +5355,7 @@ fn s131b_hdrbar_predict() {
     jobs.push(Job::new("s131b_hdrbar", "on2").env("RUSTYNAIL_GC_STRESS", "2"));
     let outs = compare(jobs);
     for (j, o) in &outs {
-        if j.limits.is_empty() && j.opts.is_empty() && j.env.is_empty() {
+        if j.limits == "hdrbar=25" {
             assert!(
                 o.stats.hdrbar_notbuilt > 0,
                 "{}: no peel declined before it was built",
@@ -5335,7 +5366,7 @@ fn s131b_hdrbar_predict() {
                 "{}: no declined peel remembered",
                 j.tag()
             );
-        } else if !j.limits.is_empty() {
+        } else if j.limits == "hdrbar=9" {
             assert_eq!(
                 o.stats.hdrbar_notbuilt,
                 0,
@@ -10314,8 +10345,8 @@ fn mixed_string_loops_are_not_flushed_as_ineffective() {
         Job::new("n5_cliff_shape", "always").opts("-relaxstr"),
         // K3a: the strict exit bound below is the one of the pass without `hdrlib` / `typesides`; with both shipped the `len` loop takes a side-trace
         // hop (counted as an exit) on its 2 of 8 variant loads and the loops complete in the same number of iterations
-        Job::new("n5_cliff_shape", "always").limits_s("hdrlib=0,typesides=0"),
-        Job::new("n5_cliff_shape", "on").limits_s("hdrlib=0,typesides=0"),
+        Job::new("n5_cliff_shape", "always").limits_s("hdrlib=0,typesides=0,hdrbar=25"),
+        Job::new("n5_cliff_shape", "on").limits_s("hdrlib=0,typesides=0,hdrbar=25"),
     ]);
     for (j, o) in &res {
         assert_eq!(
@@ -15643,7 +15674,8 @@ fn bh_tnext_peels() {
             .opts("+verify")
             .limits_s(l)
     };
-    let r = run_all(vec![mk("tnextinl=1"), mk("tnextinl=0")]);
+    // (without section 221's exemption, which keeps the peel of this small loop across the barrier)
+    let r = run_all(vec![mk("tnextinl=1,hdrbar=25"), mk("tnextinl=0,hdrbar=25")]);
     assert!(r[0].1.ok && r[1].1.ok, "{}", r[0].1.stderr);
     assert!(
         r[0].1.stats.peeled > r[1].1.stats.peeled,

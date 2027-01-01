@@ -1687,6 +1687,14 @@ pub const NAMES: &[&str] = &[
     "hdrbar_predict_never",
     // section 131B.2 (`hdrbar` bit 4): a head forgets that its peel across barriers was declined
     "hdrbar_nopeel_forgotten",
+    // section 221 (`hdrbar` bit 5): the small-loop exemption is inert
+    "hdrbar_small_never",
+    // section 221 (`hdrbar` bit 5): a `gmatch` loop keeps its peel like any small loop
+    "hdrbar_small_gmatch",
+    // section 221 (`hdrbar` bit 5): a recording with presized insertions keeps its peel (and loses the presize)
+    "hdrbar_small_presize",
+    // section 221 (`hdrbar` bit 5): a head flushed before keeps its peel again
+    "hdrbar_small_reflush",
     // section 131B.1 (`retf` bit 13): a side recording of a function-entry family unrolls the caller loop after a pop (R2) again
     "retf_caller_unroll",
     // section 131B.1 (`retf` bit 14): a function-entry family side recording pops into any caller continuation (no loop / short test)

@@ -89,6 +89,24 @@ pub const S77_PROGS: &[Prog] = &[
         src: include_str!("../../../../tests/vm/s131b_hdrbar.lua"),
     },
     Prog {
+        name: "s221_small",
+        small: true,
+        // section 221 (`hdrbar` bit 5): which small loops keep their peel across barriers: the vm-corpus program
+        src: include_str!("../../../../tests/vm/s221_small.lua"),
+    },
+    Prog {
+        name: "s221_reflush",
+        small: true,
+        // section 221 (`hdrbar` bit 5): a flushed head is not exempted again: the vm-corpus program
+        src: include_str!("../../../../tests/vm/s221_reflush.lua"),
+    },
+    Prog {
+        name: "s221_gmatch",
+        small: true,
+        // section 221 (`hdrbar` bit 5): which small loops keep their peel across barriers: the vm-corpus program
+        src: include_str!("../../../../tests/vm/s221_gmatch.lua"),
+    },
+    Prog {
         name: "s129b_fnloop",
         small: true,
         // section 129B.1 (`sidefnh`, `fnineff`): loops that start a function, left by a `return` at every call: the vm-corpus program

@@ -23866,3 +23866,34 @@ charges its own exact count:
 `tr_core::native_paths_keep_the_count_identity` covers the three (gate-light); `instruction_count_identity` is the full matrix (gate-heavy).
 A new native path needs its charge and a program there. The embedding API's instruction budget does not use this count: it is a count
 hook, and compiled code is not entered while a hook is set.
+
+## 221. Which loops keep their peel across barriers (`hdrbar` bit 5, default 57; 2026-12-31)
+
+A loop with an op that is not header-safe (`TNEW`, `NEWREF`, `TSET`, `#t`, an allocating `LIB`) is peeled across that barrier, and the peel is
+kept only when the body reuses a tenth of the recorded instructions (124B.3) and the recording is at most 400 instructions (131B.2). Forcing
+every peel (`hdrbar=1`) was 0.9875x instructions over 323 programs with winners up to 9.5x and losers up to 1.19x (`awfy/json`,
+`corpus/classic_vector`, `particles_physics`, `prototype_objects`): the winners are short loops that reuse nothing (`micro/newtable`: only the
+peeled layout sinks the table; `lib/len_tbl`: the peel drops the rolled layout's poll / budget / entry loads), the losers long bodies.
+
+**Rule (bit 5).**
+- A recording of at most `HDRBAR_SMALL` = 48 instructions keeps its peel whatever it reuses, unless it holds a `LIB gmatch`: a `gmatch` loop runs
+  a few times per entry (`corpus2/dev/text_adventure` +2.3 % without the exception).
+
+**Tried and left out: long recordings.** `awfy/nbody`'s main loop (608 instructions, one `#`, the body reuses 36 %) is declined on its length
+only. Peeling recordings over 400 instructions with at most one barrier per hundred took 23 % of its instructions away and added 3-4 % cycles
+(the peel carries 32 PHIs; `N` = 250000 and 2000000, plain and PGO), so the length limit stays.
+
+Two more conditions on the rule, found outside the benchmark set (neither shows in the 323 programs):
+- a recording with presized insertions is left to the worth rule: the peel's copy drops the notes, and a loop of `local p = {}; p.x = ..;
+  p.y = ..; p.z = ..` that keeps its tables was 2.4x instructions, 1.9x cycles;
+- a head flushed before (`Rerec` / `Ineffective`) is left to the worth rule: loops whose value types change in phases (the `p2_type_flip`
+  shape) were flushed twice and ran 16 % more instructions; with the condition they are below the base.
+
+**Measured** (limit scan, one binary, `instructions:u`, 323 programs): `HDRBAR_SMALL` 24 / 32 / 40 / 64 / 96 / 128 / 200 gave geomeans 0.9897 /
+0.9879 / 0.9869 / 0.9863 / 0.9868 / 0.9869 / 0.9875; from 96 on `awfy/json` loses 18 % and more programs follow.
+48 rather than 64: on 5.4 `corpus/msgpack_pure` (+3.7 %) and `corpus/parser_combinator` (+3.6 %) have a peel between 48 and 56 instructions that
+does not pay; 40 to 64 are within 0.05 % of each other on 5.5. `corpus2/heldout/sudoku_solver` on 5.4 forms one of two trace sets (4.9 or 6.2-7.2 G
+instructions) depending on the script's path string, with and without the rule.
+
+Tests: `tr_core::s221_hdrbar_smallpeel` (`s221_small`, `s221_gmatch`, `s221_reflush`), mutants `hdrbar_small_never`,
+`hdrbar_small_gmatch`, `hdrbar_small_reflush`; `hdrbar_small_presize` is caught by `p1_presize_programs`. `s131b_hdrbar_predict` takes its counters from `hdrbar=25` now.

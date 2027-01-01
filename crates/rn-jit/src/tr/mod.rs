@@ -251,6 +251,8 @@ pub struct TraceOpts {
     pub nofwd: u32,
     /// Section 131B.2 (`hdrbar` bit 4): a root recording of a head whose earlier peel across barriers was declined (`cache::HeadData::nopeel`).
     pub nopeel: bool,
+    /// Section 221 (`hdrbar` bit 5): a root recording of a head whose earlier trace was flushed as ineffective or to re-record.
+    pub reflushed: bool,
     /// BUNDLE-L A: `TrLimits::aidx` (set from the limits when a recording starts): the complemented array index is an IR value.
     pub aidx: u32,
     /// BUNDLE-L B: `TrLimits::bhoist` (set from the limits when a recording starts): array bounds checks of a counted loop hoisted into its pre-roll.
@@ -341,6 +343,7 @@ impl Default for TraceOpts {
             arefhoist: 0,
             nofwd: 0,
             nopeel: false,
+            reflushed: false,
             aidx: 0,
             bhoist: 0,
             nidx: 0,
@@ -1186,6 +1189,7 @@ fn driver_start_in(st: &mut State, ci: Ci, id: TrId, pc: u32) -> bool {
                         o.peelabort = cfg.limits.peelabort;
                         o.nopeel = cfg.limits.hdrbar & 16 != 0
                             && pr.is_some_and(|pr| cache::head_nopeel(st, pr, pc));
+                        o.reflushed = pr.is_some_and(|pr| cache::head_reflushed(st, pr, pc));
                         o.bhoist = if pr.is_some_and(|pr| cache::head_nohoist(st, pr, pc)) {
                             0
                         } else {

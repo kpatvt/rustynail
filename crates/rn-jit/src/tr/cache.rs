@@ -898,7 +898,8 @@ pub const SINKPHI_PROCESS_ON: u32 = 1;
 /// Section 111A.4 (`hdrbar`): process default of [`TrLimits::hdrbar`] (also the struct default). Section 124B.3: 9 = the peeled root loops,
 /// kept only when the body reuses a tenth of the trace (havlak -8.4 %, stream_closures -3.5 %, the rest of the 26-program set within 1 %).
 /// Section 131B.2: 25 = 9 + bit 4, the decline decided before the peel is built (raytrace -1.07 %, deltablue -0.34 % instructions).
-pub const HDRBAR_PROCESS: u32 = 25;
+/// Section 221: 57 = 25 + bit 5, small loops keep their peel (suite -1.3 % instructions).
+pub const HDRBAR_PROCESS: u32 = 57;
 /// Section 111A.3 (`sinkdead`): process default of [`TrLimits::sinkdead`].
 pub const SINKDEAD_PROCESS: u32 = 1;
 /// J1-2: process default of [`TrLimits::sinkstub`]. SINK-F: 1.
@@ -2607,7 +2608,7 @@ impl TrLimitsVals {
                 "sinkside" => l.sinkside = v.min(4),
                 "sinkseg" => l.sinkseg = v.min(1),
                 "sinkdead" => l.sinkdead = v.min(1),
-                "hdrbar" => l.hdrbar = v & 27,
+                "hdrbar" => l.hdrbar = v & 59,
                 "sinkphi" => l.sinkphi = v.min(1),
                 "closrec" => l.closrec = v.min(3),
                 "fnineff" => l.fnineff = v.min(1),
@@ -12993,6 +12994,18 @@ pub fn head_nopeel(st: &mut State, pr: ProtoRef, pc: u32) -> bool {
     let d = d_of(st);
     tr_of(d, pr.0)
         .and_then(|tp| tp.head_index_in(pc, am).map(|i| tp.head(i).nopeel.get()))
+        .unwrap_or(false)
+}
+
+/// Section 221 (`hdrbar` bit 5): was a root of the head `pc` of `pr` flushed `Rerec` / `Ineffective` before?
+pub fn head_reflushed(st: &mut State, pr: ProtoRef, pc: u32) -> bool {
+    let am = active_member(st, pr);
+    let d = d_of(st);
+    tr_of(d, pr.0)
+        .and_then(|tp| {
+            tp.head_index_in(pc, am)
+                .map(|i| tp.head(i).flushed_hash.get() != 0)
+        })
         .unwrap_or(false)
 }
 

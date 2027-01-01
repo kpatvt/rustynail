@@ -6619,6 +6619,26 @@ const TABLE: &[Row] = &[
         dets: &[d("tr_core", "s131b_hdrbar_predict")],
     },
     Row {
+        name: "hdrbar_small_never",
+        owner: "S221",
+        dets: &[d("tr_core", "s221_hdrbar_smallpeel")],
+    },
+    Row {
+        name: "hdrbar_small_gmatch",
+        owner: "S221",
+        dets: &[d("tr_core", "s221_hdrbar_smallpeel")],
+    },
+    Row {
+        name: "hdrbar_small_presize",
+        owner: "S221",
+        dets: &[d("tr_core", "p1_presize_programs")],
+    },
+    Row {
+        name: "hdrbar_small_reflush",
+        owner: "S221",
+        dets: &[d("tr_core", "s221_hdrbar_smallpeel")],
+    },
+    Row {
         name: "retf_caller_unroll",
         owner: "S131B",
         dets: &[d("tr_core", "s131b_retf_programs")],
