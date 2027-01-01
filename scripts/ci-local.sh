@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run the CI gate (.github/workflows/ci.yml) locally, every step memory-capped and time-limited
+# Run the CI gate locally, every step memory-capped and time-limited
 # (CLAUDE.md), with a summary table at the end. Logs: target/ci-local/<step>.log.
 #
 # usage: scripts/ci-local.sh [--full] [--only step1,step2]

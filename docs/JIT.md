@@ -335,7 +335,7 @@ and source). `-C target-cpu=x86-64-v3` and BOLT on top of PGO gave nothing measu
   on/always); `scripts/asan-jit.sh` (traces included since F6) and `scripts/asan.sh` with `ASAN_FEATURES=trace`;
   fuzz targets `run_source`, `jit_diff` (trace escape byte 0xFF), `trace_ir` (`scripts/jit-fuzz.sh`, `FUZZ_FEATURES=trace`,
   seeds `fuzz/make_trace_seeds.sh`); `scripts/sink-drift.py` for the GC drift of sinking.
-- CI: job `jit` in `.github/workflows/ci.yml` / `scripts/ci-local.sh --only jit-*`, including a check that
+- CI: `scripts/ci-local.sh --only jit-*`, including a check that
   the build without the feature has the same machine code as before the JIT hooks.
 
 ## J5 trace compiler: overview

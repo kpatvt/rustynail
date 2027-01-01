@@ -13,7 +13,7 @@ The builder handoff notes below are historical (A1/A4/B3 era); this section is c
   README.md, warning-free `cargo doc` (both versions), build scripts for both versions (`build-fast.sh`, `pgo.sh`,
   `bolt.sh` incl. `BOLT_PGO=1`, shared `train.sh`, `release.sh` -> dist/ with checksums and BUILD-INFO), `cargo deny`
   (deny.toml) + LICENSE/LICENSE-LUA + crate metadata (`publish = false`), docs/REPRODUCIBLE.md (bit-identical builds
-  verified), final performance report with LuaJIT comparison (docs/PERF.md top), `.github/workflows/ci.yml` +
+  verified), final performance report with LuaJIT comparison (docs/PERF.md top),
   `scripts/ci-local.sh`.
 - Phase 10 (JIT, docs/JIT_PLAN.md) J0 in progress: `rn-jit` crate (x86-64 encoder, W^X code arena), docs/JIT_DESIGN.md, JIT_ORACLE.md (GO), JIT_HOOK_COST.md (feature off = identical .text; on = +1.2%), cargo features `jit*` off by default. J1-J3b DONE and merged 2026-10-29 (tier-1 template JIT for 5.5 and 5.4, feature `jit` off by default, ASan/Miri/CI/facade/docs/JIT.md): quiet-machine cycles vs reference 0.627 all-25, 0.528 numeric (docs/JIT_PLAN.md s21). Next: J3 long fuzz campaigns, J4 tier 1.5.
 - Phase 9 (aarch64) not started.
@@ -77,8 +77,8 @@ listing) and the runtime (`State::load_chunk` on the real heap, `string.dump` of
 - **Reproducible builds** (docs/REPRODUCIBLE.md): two clean builds bit-identical (default and fast; across target
   dirs even without remapping; across checkouts/homes with `--remap-path-prefix`); `release.sh` twice -> identical
   SHA256SUMS. PGO/BOLT are not reproducible by design.
-- **CI**: `.github/workflows/ci.yml` (lint, tests + official per version with cached `ref/`, ASan per version,
-  weekly Miri subset, fuzz smoke, release build), `scripts/ci-local.sh [--full]` runs the same locally.
+- **CI**: local only (the GitHub workflow was removed), `scripts/ci-local.sh [--full]` (lint, tests + official per version with cached `ref/`, ASan per version,
+  Miri subset, fuzz smoke, release build).
   Local run 2026-10-28: `scripts/ci-local.sh` -> CI-LOCAL OK (fmt, clippy x2, rustdoc x2, deny, cargo test, nextest
   5.5/5.4, official 31/31 and 30/30, release build); `--full` extras -> ASan 5.5/5.4 ASAN OK, Miri subset 42 (5.5) /
   43 (5.4) passed, fuzz smoke 6 targets x 60 s without findings.
