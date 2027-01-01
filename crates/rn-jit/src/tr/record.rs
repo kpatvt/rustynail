@@ -16055,7 +16055,9 @@ impl Rec {
     fn lib_hint(&self, vm: &Vm<'_>, a: usize, nargs: usize, wanted: i32) -> usize {
         if self.tail_lib {
             // N3b: a tail call returned already: the first result is in the function slot the frame was called from
-            return self.frames[self.cur_depth].func_abs;
+            // (a vararg frame's `TAILCALL` moves its function slot back down before the native runs, so the results end up there)
+            let f = &self.frames[self.cur_depth];
+            return f.func_abs - f.vdelta;
         }
         if wanted == 0 {
             vm.base + a + 1 + nargs
