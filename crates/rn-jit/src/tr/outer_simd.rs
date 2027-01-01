@@ -688,424 +688,424 @@ pub fn emit(
 
     // ---- 2. Prepare scalar constants BEFORE any 256-bit AVX2 op (zero AVX/SSE transitions) ----
     // V0 = x0, V1 = outer_cnt (already loaded)
-    if exact {
-        out.push(Op::Ld {
-            dst: 0,
-            w: W::B8,
-            m: fm(outer_idx, 8),
-        });
-        // Compute scalar Cr for pixel x0 + 7 and store to R[cr_slot] while still in 128-bit SSE state.
-        out.push(Op::Mov(7, plan.cr_off.to_bits()));
-        out.push(Op::GtoF(11, 7));
-        out.push(Op::Mov(7, plan.c_mul.to_bits()));
-        out.push(Op::GtoF(14, 7));
-        out.push(Op::Mov(7, plan.thresh.to_bits()));
-        out.push(Op::GtoF(15, 7));
-        let off_op = if plan.cr_sub_off { FOp::Sub } else { FOp::Add };
+    out.push(Op::Ld {
+        dst: 0,
+        w: W::B8,
+        m: fm(outer_idx, 8),
+    });
+    // Compute scalar Cr for pixel x0 + 7 and store to R[cr_slot] while still in 128-bit SSE state.
+    out.push(Op::Mov(7, plan.cr_off.to_bits()));
+    out.push(Op::GtoF(11, 7));
+    out.push(Op::Mov(7, plan.c_mul.to_bits()));
+    out.push(Op::GtoF(14, 7));
+    out.push(Op::Mov(7, plan.thresh.to_bits()));
+    out.push(Op::GtoF(15, 7));
+    let off_op = if plan.cr_sub_off { FOp::Sub } else { FOp::Add };
+    out.push(Op::Lea(
+        2,
+        M {
+            base: Base::Reg(0),
+            off: 7,
+        },
+    ));
+    out.push(Op::I2Fx(12, 2));
+    out.push(Op::FBinM {
+        op: FOp::Mul,
+        dst: 12,
+        m: fm(plan.scale_slot, 8),
+    });
+    out.push(Op::FBin {
+        op: off_op,
+        dst: 12,
+        src: 11,
+    });
+    out.push(Op::StF {
+        m: fm(plan.cr_slot, 8),
+        src: 12,
+    });
+
+    // ---- 3. Enter 256-bit AVX2 region: broadcast constants and build 2×4 Cr vectors ----
+    out.push(Op::VBroadcastSdM {
+        dst: 10,
+        m: fm(plan.scale_slot, 8),
+    });
+    out.push(Op::VBroadcastSd { dst: 11, src: 11 });
+    out.push(Op::VBroadcastSdM {
+        dst: 13,
+        m: fm(plan.ci_slot, 8),
+    });
+    out.push(Op::VBroadcastSd { dst: 14, src: 14 });
+    out.push(Op::VBroadcastSd { dst: 15, src: 15 });
+
+    // Helper: pack [x0+o0, x0+o1, x0+o2, x0+o3] into YMM `dst` (pure VEX ops, clobbers V2, X0, X12).
+    let mut build_xvec = |dst: u8, o0: i32, o1: i32, o2: i32, o3: i32| {
+        // Low 128-bit lane: [x0 + o0, x0 + o1]
         out.push(Op::Lea(
             2,
             M {
                 base: Base::Reg(0),
-                off: 7,
+                off: o0,
             },
         ));
-        out.push(Op::I2Fx(12, 2));
-        out.push(Op::FBinM {
-            op: FOp::Mul,
+        out.push(Op::VCvtSi2Sd { dst, src: 10, g: 2 });
+        out.push(Op::Lea(
+            2,
+            M {
+                base: Base::Reg(0),
+                off: o1,
+            },
+        ));
+        out.push(Op::VCvtSi2Sd {
             dst: 12,
-            m: fm(plan.scale_slot, 8),
+            src: 10,
+            g: 2,
         });
-        out.push(Op::FBin {
-            op: off_op,
-            dst: 12,
-            src: 11,
-        });
-        out.push(Op::StF {
-            m: fm(plan.cr_slot, 8),
-            src: 12,
-        });
-
-        // ---- 3. Enter 256-bit AVX2 region: broadcast constants and build 2×4 Cr vectors ----
-        out.push(Op::VBroadcastSdM {
-            dst: 10,
-            m: fm(plan.scale_slot, 8),
-        });
-        out.push(Op::VBroadcastSd { dst: 11, src: 11 });
-        out.push(Op::VBroadcastSdM {
-            dst: 13,
-            m: fm(plan.ci_slot, 8),
-        });
-        out.push(Op::VBroadcastSd { dst: 14, src: 14 });
-        out.push(Op::VBroadcastSd { dst: 15, src: 15 });
-
-        // Helper: pack [x0+o0, x0+o1, x0+o2, x0+o3] into YMM `dst` (pure VEX ops, clobbers V2, X0, X12).
-        let mut build_xvec = |dst: u8, o0: i32, o1: i32, o2: i32, o3: i32| {
-            // Low 128-bit lane: [x0 + o0, x0 + o1]
-            out.push(Op::Lea(
-                2,
-                M {
-                    base: Base::Reg(0),
-                    off: o0,
-                },
-            ));
-            out.push(Op::VCvtSi2Sd { dst, src: 10, g: 2 });
-            out.push(Op::Lea(
-                2,
-                M {
-                    base: Base::Reg(0),
-                    off: o1,
-                },
-            ));
-            out.push(Op::VCvtSi2Sd {
-                dst: 12,
-                src: 10,
-                g: 2,
-            });
-            out.push(Op::VUnpckLPd { dst, a: dst, b: 12 });
-            // High 128-bit lane: [x0 + o2, x0 + o3]
-            out.push(Op::Lea(
-                2,
-                M {
-                    base: Base::Reg(0),
-                    off: o2,
-                },
-            ));
-            out.push(Op::VCvtSi2Sd {
-                dst: 0,
-                src: 10,
-                g: 2,
-            });
-            out.push(Op::Lea(
-                2,
-                M {
-                    base: Base::Reg(0),
-                    off: o3,
-                },
-            ));
-            out.push(Op::VCvtSi2Sd {
-                dst: 12,
-                src: 10,
-                g: 2,
-            });
-            out.push(Op::VUnpckLPd {
-                dst: 0,
-                a: 0,
-                b: 12,
-            });
-            out.push(Op::VInsertF128 {
-                dst,
-                a: dst,
-                b: 0,
-                imm: 1,
-            });
-        };
-        // Reverse lane order so lane 3 = x0+0 (MSB) .. lane 0 = x0+3 (LSB) for Group A,
-        // and lane 2 = x0+4 .. lane 0 = x0+6 for Group B!
-        build_xvec(4, 3, 2, 1, 0);
-        build_xvec(9, 6, 5, 4, 4);
-
-        // Cr_a = x_vec_a * scale +/- off; Cr_b = x_vec_b * scale +/- off.
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 4,
-            a: 4,
-            b: 10,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 9,
-            a: 9,
-            b: 10,
-        });
-        out.push(Op::VFBinPd {
-            op: off_op,
-            dst: 4,
-            a: 4,
-            b: 11,
-        });
-        out.push(Op::VFBinPd {
-            op: off_op,
-            dst: 9,
-            a: 9,
-            b: 11,
-        });
-
-        // Zero Zr_a(X0), Zi_a(X1), Zr2_a(X2), Zi2_a(X3) and Zr_b(X5), Zi_b(X6), Zr2_b(X7), Zi2_b(X8).
-        for &xr in &[0u8, 1, 2, 3, 5, 6, 7, 8] {
-            out.push(Op::VXorPd {
-                dst: xr,
-                a: xr,
-                b: xr,
-            });
-        }
-
-        // V2 = alive_a (0xF), V3 = alive_b (0x7), V4 = iter count (`K`).
-        out.push(Op::Mov(2, 0xF));
-        out.push(Op::Mov(3, 0x7));
-        out.push(Op::Mov(4, (plan.inner_trips + bias) as u64));
-
-        let cmp_imm = if plan.strict_gt {
-            2u8 /* _CMP_LE_OQ */
-        } else {
-            1u8 /* _CMP_LT_OS */
-        };
-
-        // The count: an escaped lane did not run the `V4 - BIAS - 1` iterations left. V0 sums `V4` over the escaped lanes (the bias makes
-        // its upper bits their number), V6 / V1 = the lane masks last seen. A change is rare (at most seven per batch) and handled out of
-        // line, so the loop only compares.
-        let (changed_a, changed_b) = (alloc_label(), alloc_label());
-        let (back_a, back_b) = (alloc_label(), alloc_label());
-        if exact {
-            out.push(Op::Mov(0, 0));
-            out.push(Op::Mov(6, 0xF));
-            out.push(Op::Mov(1, 0x7));
-        }
-
-        // ---- 4. 2×4 interleaved AVX2 inner loop (100% IEEE-754 exact!) ----
-        out.push(Op::Pad(16));
-        out.push(Op::Bind(vloop));
-        // tmp_a = c_mul * Zr_a; tmp_b = c_mul * Zr_b
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 10,
-            a: 0,
-            b: 14,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 11,
-            a: 5,
-            b: 14,
-        });
-        // tmp_a = tmp_a * Zi_a; tmp_b = tmp_b * Zi_b
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 10,
-            a: 10,
-            b: 1,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 11,
-            a: 11,
-            b: 6,
-        });
-        // Zi_a = tmp_a + Ci; Zi_b = tmp_b + Ci
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
-            dst: 1,
-            a: 10,
-            b: 13,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
-            dst: 6,
-            a: 11,
-            b: 13,
-        });
-        // tmp_a = Zr2_a - Zi2_a; tmp_b = Zr2_b - Zi2_b
-        out.push(Op::VFBinPd {
-            op: FOp::Sub,
-            dst: 10,
-            a: 2,
-            b: 3,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Sub,
-            dst: 11,
-            a: 7,
-            b: 8,
-        });
-        // Zr_a = tmp_a + Cr_a; Zr_b = tmp_b + Cr_b
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
+        out.push(Op::VUnpckLPd { dst, a: dst, b: 12 });
+        // High 128-bit lane: [x0 + o2, x0 + o3]
+        out.push(Op::Lea(
+            2,
+            M {
+                base: Base::Reg(0),
+                off: o2,
+            },
+        ));
+        out.push(Op::VCvtSi2Sd {
             dst: 0,
-            a: 10,
-            b: 4,
+            src: 10,
+            g: 2,
         });
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
-            dst: 5,
-            a: 11,
-            b: 9,
+        out.push(Op::Lea(
+            2,
+            M {
+                base: Base::Reg(0),
+                off: o3,
+            },
+        ));
+        out.push(Op::VCvtSi2Sd {
+            dst: 12,
+            src: 10,
+            g: 2,
         });
-        // Zi2_a = Zi_a * Zi_a; Zi2_b = Zi_b * Zi_b
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 3,
-            a: 1,
-            b: 1,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 8,
-            a: 6,
-            b: 6,
-        });
-        // Zr2_a = Zr_a * Zr_a; Zr2_b = Zr_b * Zr_b
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 2,
+        out.push(Op::VUnpckLPd {
+            dst: 0,
             a: 0,
+            b: 12,
+        });
+        out.push(Op::VInsertF128 {
+            dst,
+            a: dst,
             b: 0,
+            imm: 1,
         });
-        out.push(Op::VFBinPd {
-            op: FOp::Mul,
-            dst: 7,
-            a: 5,
-            b: 5,
+    };
+    // Reverse lane order so lane 3 = x0+0 (MSB) .. lane 0 = x0+3 (LSB) for Group A,
+    // and lane 2 = x0+4 .. lane 0 = x0+6 for Group B!
+    build_xvec(4, 3, 2, 1, 0);
+    build_xvec(9, 6, 5, 4, 4);
+
+    // Cr_a = x_vec_a * scale +/- off; Cr_b = x_vec_b * scale +/- off.
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 4,
+        a: 4,
+        b: 10,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 9,
+        a: 9,
+        b: 10,
+    });
+    out.push(Op::VFBinPd {
+        op: off_op,
+        dst: 4,
+        a: 4,
+        b: 11,
+    });
+    out.push(Op::VFBinPd {
+        op: off_op,
+        dst: 9,
+        a: 9,
+        b: 11,
+    });
+
+    // Zero Zr_a(X0), Zi_a(X1), Zr2_a(X2), Zi2_a(X3) and Zr_b(X5), Zi_b(X6), Zr2_b(X7), Zi2_b(X8).
+    for &xr in &[0u8, 1, 2, 3, 5, 6, 7, 8] {
+        out.push(Op::VXorPd {
+            dst: xr,
+            a: xr,
+            b: xr,
         });
-        // sum_a = Zi2_a + Zr2_a; sum_b = Zi2_b + Zr2_b
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
-            dst: 10,
-            a: 3,
-            b: 2,
-        });
-        out.push(Op::VFBinPd {
-            op: FOp::Add,
-            dst: 11,
-            a: 8,
-            b: 7,
-        });
-        // alive_a &= vmovmskpd(vcmppd(sum_a, thresh, cmp_imm))
-        out.push(Op::VCmpPd {
-            dst: 12,
-            a: 10,
-            b: 15,
-            imm: cmp_imm,
-        });
-        out.push(Op::VMovMskPd { dst: 7, src: 12 });
-        out.push(Op::And(2, Src::V(7)));
-        // alive_b &= vmovmskpd(vcmppd(sum_b, thresh, cmp_imm))
-        out.push(Op::VCmpPd {
-            dst: 12,
-            a: 11,
-            b: 15,
-            imm: cmp_imm,
-        });
-        out.push(Op::VMovMskPd { dst: 7, src: 12 });
-        out.push(Op::And(3, Src::V(7)));
-        if exact {
-            // A lane escaped: account for it (and break early when all 7 have).
-            out.push(Op::Br {
-                cc: Cc::Ne,
-                a: 2,
-                b: Src::V(6),
-                to: changed_a,
-            });
-            out.push(Op::Bind(back_a));
-            out.push(Op::Br {
-                cc: Cc::Ne,
-                a: 3,
-                b: Src::V(1),
-                to: changed_b,
-            });
-            out.push(Op::Bind(back_b));
-        } else {
-            // Early break when all 7 lanes have escaped: `(alive_a | alive_b) == 0`
-            out.push(Op::MovR(7, 2));
-            out.push(Op::Or(7, Src::V(3)));
-            out.push(Op::Br {
-                cc: Cc::Eq,
-                a: 7,
-                b: Src::Imm(0),
-                to: vdone,
-            });
-        }
-        // Decrement iteration count and loop if > 0.
-        out.push(Op::Sub(4, Src::Imm(1)));
+    }
+
+    // V2 = alive_a (0xF), V3 = alive_b (0x7), V4 = iter count (`K`).
+    out.push(Op::Mov(2, 0xF));
+    out.push(Op::Mov(3, 0x7));
+    out.push(Op::Mov(4, (plan.inner_trips + bias) as u64));
+
+    let cmp_imm = if plan.strict_gt {
+        2u8 /* _CMP_LE_OQ */
+    } else {
+        1u8 /* _CMP_LT_OS */
+    };
+
+    // The count: an escaped lane did not run the `V4 - BIAS - 1` iterations left. V0 sums `V4` over the escaped lanes (the bias makes
+    // its upper bits their number), V6 / V1 = the lane masks last seen. A change is rare (at most seven per batch) and handled out of
+    // line, so the loop only compares.
+    let (changed_a, changed_b) = (alloc_label(), alloc_label());
+    let (back_a, back_b) = (alloc_label(), alloc_label());
+    if exact {
+        out.push(Op::Mov(0, 0));
+        out.push(Op::Mov(6, 0xF));
+        out.push(Op::Mov(1, 0x7));
+    }
+
+    // ---- 4. 2×4 interleaved AVX2 inner loop (100% IEEE-754 exact!) ----
+    out.push(Op::Pad(16));
+    out.push(Op::Bind(vloop));
+    // tmp_a = c_mul * Zr_a; tmp_b = c_mul * Zr_b
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 10,
+        a: 0,
+        b: 14,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 11,
+        a: 5,
+        b: 14,
+    });
+    // tmp_a = tmp_a * Zi_a; tmp_b = tmp_b * Zi_b
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 10,
+        a: 10,
+        b: 1,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 11,
+        a: 11,
+        b: 6,
+    });
+    // Zi_a = tmp_a + Ci; Zi_b = tmp_b + Ci
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 1,
+        a: 10,
+        b: 13,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 6,
+        a: 11,
+        b: 13,
+    });
+    // tmp_a = Zr2_a - Zi2_a; tmp_b = Zr2_b - Zi2_b
+    out.push(Op::VFBinPd {
+        op: FOp::Sub,
+        dst: 10,
+        a: 2,
+        b: 3,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Sub,
+        dst: 11,
+        a: 7,
+        b: 8,
+    });
+    // Zr_a = tmp_a + Cr_a; Zr_b = tmp_b + Cr_b
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 0,
+        a: 10,
+        b: 4,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 5,
+        a: 11,
+        b: 9,
+    });
+    // Zi2_a = Zi_a * Zi_a; Zi2_b = Zi_b * Zi_b
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 3,
+        a: 1,
+        b: 1,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 8,
+        a: 6,
+        b: 6,
+    });
+    // Zr2_a = Zr_a * Zr_a; Zr2_b = Zr_b * Zr_b
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 2,
+        a: 0,
+        b: 0,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Mul,
+        dst: 7,
+        a: 5,
+        b: 5,
+    });
+    // sum_a = Zi2_a + Zr2_a; sum_b = Zi2_b + Zr2_b
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 10,
+        a: 3,
+        b: 2,
+    });
+    out.push(Op::VFBinPd {
+        op: FOp::Add,
+        dst: 11,
+        a: 8,
+        b: 7,
+    });
+    // alive_a &= vmovmskpd(vcmppd(sum_a, thresh, cmp_imm))
+    out.push(Op::VCmpPd {
+        dst: 12,
+        a: 10,
+        b: 15,
+        imm: cmp_imm,
+    });
+    out.push(Op::VMovMskPd { dst: 7, src: 12 });
+    out.push(Op::And(2, Src::V(7)));
+    // alive_b &= vmovmskpd(vcmppd(sum_b, thresh, cmp_imm))
+    out.push(Op::VCmpPd {
+        dst: 12,
+        a: 11,
+        b: 15,
+        imm: cmp_imm,
+    });
+    out.push(Op::VMovMskPd { dst: 7, src: 12 });
+    out.push(Op::And(3, Src::V(7)));
+    if exact {
+        // A lane escaped: account for it (and break early when all 7 have).
         out.push(Op::Br {
             cc: Cc::Ne,
-            a: 4,
-            b: Src::Imm(bias),
-            to: vloop,
+            a: 2,
+            b: Src::V(6),
+            to: changed_a,
         });
+        out.push(Op::Bind(back_a));
+        out.push(Op::Br {
+            cc: Cc::Ne,
+            a: 3,
+            b: Src::V(1),
+            to: changed_b,
+        });
+        out.push(Op::Bind(back_b));
+    } else {
+        // Early break when all 7 lanes have escaped: `(alive_a | alive_b) == 0`
+        out.push(Op::MovR(7, 2));
+        out.push(Op::Or(7, Src::V(3)));
+        out.push(Op::Br {
+            cc: Cc::Eq,
+            a: 7,
+            b: Src::Imm(0),
+            to: vdone,
+        });
+    }
+    // Decrement iteration count and loop if > 0.
+    out.push(Op::Sub(4, Src::Imm(1)));
+    out.push(Op::Br {
+        cc: Cc::Ne,
+        a: 4,
+        b: Src::Imm(bias),
+        to: vloop,
+    });
 
-        if exact {
-            out.push(Op::Jmp(vdone));
+    if exact {
+        out.push(Op::Jmp(vdone));
 
-            // Out of line: the lanes `saved ^ alive` escaped in this iteration.
-            for (changed, back, saved, alive) in
-                [(changed_a, back_a, 6u8, 2u8), (changed_b, back_b, 1u8, 3u8)]
-            {
-                out.push(Op::Bind(changed));
-                out.push(Op::Xor(saved, Src::V(alive)));
-                let lanes = alloc_label();
-                out.push(Op::Bind(lanes));
-                out.push(Op::Add(0, Src::V(4)));
-                // (clear the lowest set bit)
-                out.push(Op::Lea(
-                    7,
-                    M {
-                        base: Base::Reg(saved),
-                        off: -1,
-                    },
-                ));
-                out.push(Op::And(saved, Src::V(7)));
+        // Out of line: the lanes `saved ^ alive` escaped in this iteration.
+        for (changed, back, saved, alive) in
+            [(changed_a, back_a, 6u8, 2u8), (changed_b, back_b, 1u8, 3u8)]
+        {
+            out.push(Op::Bind(changed));
+            out.push(Op::Xor(saved, Src::V(alive)));
+            let lanes = alloc_label();
+            out.push(Op::Bind(lanes));
+            out.push(Op::Add(0, Src::V(4)));
+            // (clear the lowest set bit)
+            out.push(Op::Lea(
+                7,
+                M {
+                    base: Base::Reg(saved),
+                    off: -1,
+                },
+            ));
+            out.push(Op::And(saved, Src::V(7)));
+            out.push(Op::Br {
+                cc: Cc::Ne,
+                a: saved,
+                b: Src::Imm(0),
+                to: lanes,
+            });
+            out.push(Op::MovR(saved, alive));
+            // All seven escaped: leave, unless the second group's lanes of this iteration are still to be counted.
+            out.push(Op::Br {
+                cc: Cc::Ne,
+                a: alive,
+                b: Src::Imm(0),
+                to: back,
+            });
+            if alive == 2 {
                 out.push(Op::Br {
                     cc: Cc::Ne,
-                    a: saved,
-                    b: Src::Imm(0),
-                    to: lanes,
+                    a: 3,
+                    b: Src::V(1),
+                    to: back,
                 });
-                out.push(Op::MovR(saved, alive));
-                // All seven escaped: leave, unless the second group's lanes of this iteration are still to be counted.
                 out.push(Op::Br {
                     cc: Cc::Ne,
-                    a: alive,
+                    a: 3,
                     b: Src::Imm(0),
                     to: back,
                 });
-                if alive == 2 {
-                    out.push(Op::Br {
-                        cc: Cc::Ne,
-                        a: 3,
-                        b: Src::V(1),
-                        to: back,
-                    });
-                    out.push(Op::Br {
-                        cc: Cc::Ne,
-                        a: 3,
-                        b: Src::Imm(0),
-                        to: back,
-                    });
-                } else {
-                    out.push(Op::Br {
-                        cc: Cc::Ne,
-                        a: 2,
-                        b: Src::Imm(0),
-                        to: back,
-                    });
-                }
-                out.push(Op::Jmp(vdone));
+            } else {
+                out.push(Op::Br {
+                    cc: Cc::Ne,
+                    a: 2,
+                    b: Src::Imm(0),
+                    to: back,
+                });
             }
+            out.push(Op::Jmp(vdone));
         }
+    }
 
-        out.push(Op::Bind(vdone));
-        out.push(Op::VZeroUpper);
-        // Charge the batch, then give back what the `E` escaped lanes did not run: `iter_cost * sum(V4 - BIAS) - (iter_cost + 1) * E`.
-        out.push(Op::Sub(breg, Src::Imm(batch_budget)));
-        if exact {
-            out.push(Op::MovR(7, 0));
-            out.push(Op::ShrI(7, BIAS_BITS));
-            out.push(Op::Mul(7, Src::Imm(plan.iter_cost + 1)));
-            out.push(Op::Sub(breg, Src::V(7)));
-            out.push(Op::And(0, Src::Imm(BIAS - 1)));
-            out.push(Op::Mul(0, Src::Imm(plan.iter_cost)));
-            out.push(Op::Add(breg, Src::V(0)));
-            out.push(Op::Add(breg, Src::Imm(7)));
-        }
-        if budget_reg.is_none() {
-            out.push(Op::St {
-                w: W::B4,
-                m: M {
-                    base: Base::Cnt,
-                    off: 0,
-                },
-                src: Src::V(breg),
-            });
-        }
+    out.push(Op::Bind(vdone));
+    out.push(Op::VZeroUpper);
+    // Charge the batch, then give back what the `E` escaped lanes did not run: `iter_cost * sum(V4 - BIAS) - (iter_cost + 1) * E`.
+    out.push(Op::Sub(breg, Src::Imm(batch_budget)));
+    if exact {
+        out.push(Op::MovR(7, 0));
+        out.push(Op::ShrI(7, BIAS_BITS));
+        out.push(Op::Mul(7, Src::Imm(plan.iter_cost + 1)));
+        out.push(Op::Sub(breg, Src::V(7)));
+        out.push(Op::And(0, Src::Imm(BIAS - 1)));
+        out.push(Op::Mul(0, Src::Imm(plan.iter_cost)));
+        out.push(Op::Add(breg, Src::V(0)));
+        out.push(Op::Add(breg, Src::Imm(7)));
+    }
+    if budget_reg.is_none() {
+        out.push(Op::St {
+            w: W::B4,
+            m: M {
+                base: Base::Cnt,
+                off: 0,
+            },
+            src: Src::V(breg),
+        });
+    }
+    if exact {
         out.push(Op::Ld {
             dst: 0,
             w: W::B8,

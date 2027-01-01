@@ -36,3 +36,35 @@ fn run_json(n: &str) {
         "json\t8465\t769\t246452.256000\t3521\t8136"
     );
 }
+
+/// The escape loop of `bench/clx/mandelbrot.lua` (`tr/outer_simd.rs`) without exact counting, which no in-process harness runs (they
+/// build with `t15_oracle` or set a count budget): a lost loop setup wrote garbage pixels. The output must be the interpreter's.
+#[cfg(feature = "jit")]
+#[test]
+fn mandelbrot_escape_loop_uncounted() {
+    let run = |jit: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rnlua"));
+        c.current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../bench/clx"));
+        c.arg("mandelbrot.lua").stdin(Stdio::null());
+        for (k, _) in std::env::vars() {
+            if k.starts_with("RUSTYNAIL_JIT") {
+                c.env_remove(k);
+            }
+        }
+        c.env("RUSTYNAIL_JIT", jit);
+        let o = c.output().unwrap();
+        assert!(
+            o.status.success(),
+            "{:?}: {}",
+            o.status,
+            String::from_utf8_lossy(&o.stderr)
+        );
+        o.stdout
+    };
+    let want = run("off");
+    assert!(want.starts_with(b"P4\n600 600\n"));
+    assert!(
+        run("on") == want,
+        "the JIT's image differs from the interpreter's"
+    );
+}
