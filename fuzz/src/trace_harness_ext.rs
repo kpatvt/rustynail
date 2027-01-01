@@ -82,6 +82,12 @@ pub fn run_case(data: &[u8]) {
             rerec: 0,
             side: None,
             stitched: false,
+            inner_link: false,
+            inner_ret: false,
+            stitch_use: 0,
+            tailf0_first: false,
+            stitch_feeds: None,
+            co_end: None,
         };
         let mut opt = rec.clone();
         let o = rn_jit::tr::TraceOpts {
